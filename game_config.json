@@ -1,0 +1,4452 @@
+{
+    "constants": {
+        "slugs": {
+            "current_season": "vital-signal",
+            "ranked_playlist": "ranked",
+            "quick_match_playlist": "quick-match",
+            "ranked_bomb_mode": "ranked-bomb",
+            "unranked_rank": "v7-unranked",
+            "champion_rank": "v7-champion-i",
+            "canceled_end_game_reason": "canceled",
+            "finished_end_game_reason": "finished",
+            "voided_end_game_reason": "invalid",
+            "cheating_game_ban_reasons": [
+                "battleye",
+                "cheating"
+            ],
+            "cheating_external_ban_reasons": [
+                "cheating"
+            ]
+        },
+        "profile_update": {
+            "min_interval_seconds": 900,
+            "priority_min_interval_seconds": 60
+        }
+    },
+    "seasons": {
+        "deadly-omen": {
+            "slug": "deadly-omen",
+            "display": "Deadly Omen",
+            "year": 9,
+            "season": 1,
+            "primary_color": "#f14b37",
+            "secondary_color": "#ab3d30",
+            "is_filterable": false,
+            "started_at": "2024-03-12T15:00:00Z",
+            "ended_at": "2024-06-11T12:59:59.999Z",
+            "ranks": [
+                "unranked",
+                "copper-v",
+                "copper-iv",
+                "copper-iii",
+                "copper-ii",
+                "copper-i",
+                "bronze-v",
+                "bronze-iv",
+                "bronze-iii",
+                "bronze-ii",
+                "bronze-i",
+                "silver-v",
+                "silver-iv",
+                "silver-iii",
+                "silver-ii",
+                "silver-i",
+                "gold-v",
+                "gold-iv",
+                "gold-iii",
+                "gold-ii",
+                "gold-i",
+                "platinum-v",
+                "platinum-iv",
+                "platinum-iii",
+                "platinum-ii",
+                "platinum-i",
+                "emerald-v",
+                "emerald-iv",
+                "emerald-iii",
+                "emerald-ii",
+                "emerald-i",
+                "diamond-v",
+                "diamond-iv",
+                "diamond-iii",
+                "diamond-ii",
+                "diamond-i",
+                "champion"
+            ]
+        },
+        "prep-phase": {
+            "slug": "prep-phase",
+            "display": "Prep Phase",
+            "year": 10,
+            "season": 1,
+            "primary_color": "#ff6d20",
+            "secondary_color": "#ff8e53",
+            "is_filterable": false,
+            "started_at": "2025-03-04T14:00:00Z",
+            "ended_at": "2025-06-10T13:59:59.999Z",
+            "ranks": [
+                "unranked",
+                "copper-v",
+                "copper-iv",
+                "copper-iii",
+                "copper-ii",
+                "copper-i",
+                "bronze-v",
+                "bronze-iv",
+                "bronze-iii",
+                "bronze-ii",
+                "bronze-i",
+                "silver-v",
+                "silver-iv",
+                "silver-iii",
+                "silver-ii",
+                "silver-i",
+                "gold-v",
+                "gold-iv",
+                "gold-iii",
+                "gold-ii",
+                "gold-i",
+                "platinum-v",
+                "platinum-iv",
+                "platinum-iii",
+                "platinum-ii",
+                "platinum-i",
+                "emerald-v",
+                "emerald-iv",
+                "emerald-iii",
+                "emerald-ii",
+                "emerald-i",
+                "diamond-v",
+                "diamond-iv",
+                "diamond-iii",
+                "diamond-ii",
+                "diamond-i",
+                "champion"
+            ]
+        },
+        "system-override": {
+            "slug": "system-override",
+            "display": "System Override",
+            "year": 11,
+            "season": 2,
+            "primary_color": "#fd6e72",
+            "secondary_color": "#fcabae",
+            "is_filterable": true,
+            "started_at": "2026-06-02T13:00:00Z",
+            "ended_at": "2026-09-01T12:59:59.999Z",
+            "ranks": [
+                "v7-unranked",
+                "v7-copper-v",
+                "v7-copper-iv",
+                "v7-copper-iii",
+                "v7-copper-ii",
+                "v7-copper-i",
+                "v7-bronze-v",
+                "v7-bronze-iv",
+                "v7-bronze-iii",
+                "v7-bronze-ii",
+                "v7-bronze-i",
+                "v7-silver-v",
+                "v7-silver-iv",
+                "v7-silver-iii",
+                "v7-silver-ii",
+                "v7-silver-i",
+                "v7-gold-v",
+                "v7-gold-iv",
+                "v7-gold-iii",
+                "v7-gold-ii",
+                "v7-gold-i",
+                "v7-platinum-v",
+                "v7-platinum-iv",
+                "v7-platinum-iii",
+                "v7-platinum-ii",
+                "v7-platinum-i",
+                "v7-emerald-v",
+                "v7-emerald-iv",
+                "v7-emerald-iii",
+                "v7-emerald-ii",
+                "v7-emerald-i",
+                "v7-diamond-v",
+                "v7-diamond-iv",
+                "v7-diamond-iii",
+                "v7-diamond-ii",
+                "v7-diamond-i",
+                "v7-champion-v",
+                "v7-champion-iv",
+                "v7-champion-iii",
+                "v7-champion-ii",
+                "v7-champion-i"
+            ]
+        },
+        "high-stakes": {
+            "slug": "high-stakes",
+            "display": "High Stakes",
+            "year": 10,
+            "season": 3,
+            "primary_color": "#ca0b0b",
+            "secondary_color": "#e03f3f",
+            "is_filterable": true,
+            "started_at": "2025-09-02T13:00:00Z",
+            "ended_at": "2025-12-02T13:59:59.999Z",
+            "ranks": [
+                "unranked",
+                "copper-v",
+                "copper-iv",
+                "copper-iii",
+                "copper-ii",
+                "copper-i",
+                "bronze-v",
+                "bronze-iv",
+                "bronze-iii",
+                "bronze-ii",
+                "bronze-i",
+                "silver-v",
+                "silver-iv",
+                "silver-iii",
+                "silver-ii",
+                "silver-i",
+                "gold-v",
+                "gold-iv",
+                "gold-iii",
+                "gold-ii",
+                "gold-i",
+                "platinum-v",
+                "platinum-iv",
+                "platinum-iii",
+                "platinum-ii",
+                "platinum-i",
+                "emerald-v",
+                "emerald-iv",
+                "emerald-iii",
+                "emerald-ii",
+                "emerald-i",
+                "diamond-v",
+                "diamond-iv",
+                "diamond-iii",
+                "diamond-ii",
+                "diamond-i",
+                "champion"
+            ]
+        },
+        "tenfold-pursuit": {
+            "slug": "tenfold-pursuit",
+            "display": "Tenfold Pursuit",
+            "year": 10,
+            "season": 4,
+            "primary_color": "#6e5a61",
+            "secondary_color": "#ba98a4",
+            "is_filterable": true,
+            "started_at": "2025-12-02T14:00:00Z",
+            "ended_at": "2026-03-03T13:59:59.999Z",
+            "ranks": [
+                "unranked",
+                "copper-v",
+                "copper-iv",
+                "copper-iii",
+                "copper-ii",
+                "copper-i",
+                "bronze-v",
+                "bronze-iv",
+                "bronze-iii",
+                "bronze-ii",
+                "bronze-i",
+                "silver-v",
+                "silver-iv",
+                "silver-iii",
+                "silver-ii",
+                "silver-i",
+                "gold-v",
+                "gold-iv",
+                "gold-iii",
+                "gold-ii",
+                "gold-i",
+                "platinum-v",
+                "platinum-iv",
+                "platinum-iii",
+                "platinum-ii",
+                "platinum-i",
+                "emerald-v",
+                "emerald-iv",
+                "emerald-iii",
+                "emerald-ii",
+                "emerald-i",
+                "diamond-v",
+                "diamond-iv",
+                "diamond-iii",
+                "diamond-ii",
+                "diamond-i",
+                "champion"
+            ]
+        },
+        "split-fire": {
+            "slug": "split-fire",
+            "display": "Split Fire",
+            "year": 11,
+            "season": 3,
+            "primary_color": "#ffd161",
+            "secondary_color": "#ffe5a5",
+            "is_filterable": true,
+            "started_at": "2026-09-01T13:00:00Z",
+            "ended_at": "2026-12-01T13:59:59.999Z",
+            "ranks": [
+                "v7-unranked",
+                "v7-copper-v",
+                "v7-copper-iv",
+                "v7-copper-iii",
+                "v7-copper-ii",
+                "v7-copper-i",
+                "v7-bronze-v",
+                "v7-bronze-iv",
+                "v7-bronze-iii",
+                "v7-bronze-ii",
+                "v7-bronze-i",
+                "v7-silver-v",
+                "v7-silver-iv",
+                "v7-silver-iii",
+                "v7-silver-ii",
+                "v7-silver-i",
+                "v7-gold-v",
+                "v7-gold-iv",
+                "v7-gold-iii",
+                "v7-gold-ii",
+                "v7-gold-i",
+                "v7-platinum-v",
+                "v7-platinum-iv",
+                "v7-platinum-iii",
+                "v7-platinum-ii",
+                "v7-platinum-i",
+                "v7-emerald-v",
+                "v7-emerald-iv",
+                "v7-emerald-iii",
+                "v7-emerald-ii",
+                "v7-emerald-i",
+                "v7-diamond-v",
+                "v7-diamond-iv",
+                "v7-diamond-iii",
+                "v7-diamond-ii",
+                "v7-diamond-i",
+                "v7-champion-v",
+                "v7-champion-iv",
+                "v7-champion-iii",
+                "v7-champion-ii",
+                "v7-champion-i"
+            ]
+        },
+        "collision-point": {
+            "slug": "collision-point",
+            "display": "Collision Point",
+            "year": 9,
+            "season": 4,
+            "primary_color": "#c1922c",
+            "secondary_color": "#d3b26b",
+            "is_filterable": false,
+            "started_at": "2024-12-03T14:00:00Z",
+            "ended_at": "2025-03-04T13:59:59.999Z",
+            "ranks": [
+                "unranked",
+                "copper-v",
+                "copper-iv",
+                "copper-iii",
+                "copper-ii",
+                "copper-i",
+                "bronze-v",
+                "bronze-iv",
+                "bronze-iii",
+                "bronze-ii",
+                "bronze-i",
+                "silver-v",
+                "silver-iv",
+                "silver-iii",
+                "silver-ii",
+                "silver-i",
+                "gold-v",
+                "gold-iv",
+                "gold-iii",
+                "gold-ii",
+                "gold-i",
+                "platinum-v",
+                "platinum-iv",
+                "platinum-iii",
+                "platinum-ii",
+                "platinum-i",
+                "emerald-v",
+                "emerald-iv",
+                "emerald-iii",
+                "emerald-ii",
+                "emerald-i",
+                "diamond-v",
+                "diamond-iv",
+                "diamond-iii",
+                "diamond-ii",
+                "diamond-i",
+                "champion"
+            ]
+        },
+        "commanding-force": {
+            "slug": "commanding-force",
+            "display": "Commanding Force",
+            "year": 8,
+            "season": 1,
+            "primary_color": "#45abf3",
+            "secondary_color": "#095890",
+            "is_filterable": false,
+            "started_at": "2023-03-07T15:00:00Z",
+            "ended_at": "2023-05-30T14:59:59.999Z",
+            "ranks": [
+                "unranked",
+                "copper-v",
+                "copper-iv",
+                "copper-iii",
+                "copper-ii",
+                "copper-i",
+                "bronze-v",
+                "bronze-iv",
+                "bronze-iii",
+                "bronze-ii",
+                "bronze-i",
+                "silver-v",
+                "silver-iv",
+                "silver-iii",
+                "silver-ii",
+                "silver-i",
+                "gold-v",
+                "gold-iv",
+                "gold-iii",
+                "gold-ii",
+                "gold-i",
+                "platinum-v",
+                "platinum-iv",
+                "platinum-iii",
+                "platinum-ii",
+                "platinum-i",
+                "emerald-v",
+                "emerald-iv",
+                "emerald-iii",
+                "emerald-ii",
+                "emerald-i",
+                "diamond-v",
+                "diamond-iv",
+                "diamond-iii",
+                "diamond-ii",
+                "diamond-i",
+                "champion"
+            ]
+        },
+        "solar-raid": {
+            "slug": "solar-raid",
+            "display": "Solar Raid",
+            "year": 7,
+            "season": 4,
+            "primary_color": "#c04126",
+            "secondary_color": "#732717",
+            "is_filterable": false,
+            "started_at": "2022-12-06T15:00:00Z",
+            "ended_at": "2023-03-07T14:59:59.999Z",
+            "ranks": [
+                "unranked",
+                "copper-v",
+                "copper-iv",
+                "copper-iii",
+                "copper-ii",
+                "copper-i",
+                "bronze-v",
+                "bronze-iv",
+                "bronze-iii",
+                "bronze-ii",
+                "bronze-i",
+                "silver-v",
+                "silver-iv",
+                "silver-iii",
+                "silver-ii",
+                "silver-i",
+                "gold-v",
+                "gold-iv",
+                "gold-iii",
+                "gold-ii",
+                "gold-i",
+                "platinum-v",
+                "platinum-iv",
+                "platinum-iii",
+                "platinum-ii",
+                "platinum-i",
+                "emerald-v",
+                "emerald-iv",
+                "emerald-iii",
+                "emerald-ii",
+                "emerald-i",
+                "diamond-v",
+                "diamond-iv",
+                "diamond-iii",
+                "diamond-ii",
+                "diamond-i",
+                "champion"
+            ]
+        },
+        "dread-factor": {
+            "slug": "dread-factor",
+            "display": "Dread Factor",
+            "year": 8,
+            "season": 2,
+            "primary_color": "#6432ef",
+            "secondary_color": "#27235e",
+            "is_filterable": false,
+            "started_at": "2023-05-30T15:00:00Z",
+            "ended_at": "2023-08-29T14:59:59.999Z",
+            "ranks": [
+                "unranked",
+                "copper-v",
+                "copper-iv",
+                "copper-iii",
+                "copper-ii",
+                "copper-i",
+                "bronze-v",
+                "bronze-iv",
+                "bronze-iii",
+                "bronze-ii",
+                "bronze-i",
+                "silver-v",
+                "silver-iv",
+                "silver-iii",
+                "silver-ii",
+                "silver-i",
+                "gold-v",
+                "gold-iv",
+                "gold-iii",
+                "gold-ii",
+                "gold-i",
+                "platinum-v",
+                "platinum-iv",
+                "platinum-iii",
+                "platinum-ii",
+                "platinum-i",
+                "emerald-v",
+                "emerald-iv",
+                "emerald-iii",
+                "emerald-ii",
+                "emerald-i",
+                "diamond-v",
+                "diamond-iv",
+                "diamond-iii",
+                "diamond-ii",
+                "diamond-i",
+                "champion"
+            ]
+        },
+        "heavy-mettle": {
+            "slug": "heavy-mettle",
+            "display": "Heavy Mettle",
+            "year": 8,
+            "season": 3,
+            "primary_color": "#cb6500",
+            "secondary_color": "#4d3b37",
+            "is_filterable": false,
+            "started_at": "2023-08-29T15:00:00Z",
+            "ended_at": "2023-12-06T14:59:59.999Z",
+            "ranks": [
+                "unranked",
+                "copper-v",
+                "copper-iv",
+                "copper-iii",
+                "copper-ii",
+                "copper-i",
+                "bronze-v",
+                "bronze-iv",
+                "bronze-iii",
+                "bronze-ii",
+                "bronze-i",
+                "silver-v",
+                "silver-iv",
+                "silver-iii",
+                "silver-ii",
+                "silver-i",
+                "gold-v",
+                "gold-iv",
+                "gold-iii",
+                "gold-ii",
+                "gold-i",
+                "platinum-v",
+                "platinum-iv",
+                "platinum-iii",
+                "platinum-ii",
+                "platinum-i",
+                "emerald-v",
+                "emerald-iv",
+                "emerald-iii",
+                "emerald-ii",
+                "emerald-i",
+                "diamond-v",
+                "diamond-iv",
+                "diamond-iii",
+                "diamond-ii",
+                "diamond-i",
+                "champion"
+            ]
+        },
+        "deep-freeze": {
+            "slug": "deep-freeze",
+            "display": "Deep Freeze",
+            "year": 8,
+            "season": 4,
+            "primary_color": "#55a1aa",
+            "secondary_color": "#38818a",
+            "is_filterable": false,
+            "started_at": "2023-12-06T15:00:00Z",
+            "ended_at": "2024-03-12T14:59:59.999Z",
+            "ranks": [
+                "unranked",
+                "copper-v",
+                "copper-iv",
+                "copper-iii",
+                "copper-ii",
+                "copper-i",
+                "bronze-v",
+                "bronze-iv",
+                "bronze-iii",
+                "bronze-ii",
+                "bronze-i",
+                "silver-v",
+                "silver-iv",
+                "silver-iii",
+                "silver-ii",
+                "silver-i",
+                "gold-v",
+                "gold-iv",
+                "gold-iii",
+                "gold-ii",
+                "gold-i",
+                "platinum-v",
+                "platinum-iv",
+                "platinum-iii",
+                "platinum-ii",
+                "platinum-i",
+                "emerald-v",
+                "emerald-iv",
+                "emerald-iii",
+                "emerald-ii",
+                "emerald-i",
+                "diamond-v",
+                "diamond-iv",
+                "diamond-iii",
+                "diamond-ii",
+                "diamond-i",
+                "champion"
+            ]
+        },
+        "daybreak": {
+            "slug": "daybreak",
+            "display": "Daybreak",
+            "year": 10,
+            "season": 2,
+            "primary_color": "#70808f",
+            "secondary_color": "#b8cde0",
+            "is_filterable": false,
+            "started_at": "2025-06-10T14:00:00Z",
+            "ended_at": "2025-09-02T12:59:59.999Z",
+            "ranks": [
+                "unranked",
+                "copper-v",
+                "copper-iv",
+                "copper-iii",
+                "copper-ii",
+                "copper-i",
+                "bronze-v",
+                "bronze-iv",
+                "bronze-iii",
+                "bronze-ii",
+                "bronze-i",
+                "silver-v",
+                "silver-iv",
+                "silver-iii",
+                "silver-ii",
+                "silver-i",
+                "gold-v",
+                "gold-iv",
+                "gold-iii",
+                "gold-ii",
+                "gold-i",
+                "platinum-v",
+                "platinum-iv",
+                "platinum-iii",
+                "platinum-ii",
+                "platinum-i",
+                "emerald-v",
+                "emerald-iv",
+                "emerald-iii",
+                "emerald-ii",
+                "emerald-i",
+                "diamond-v",
+                "diamond-iv",
+                "diamond-iii",
+                "diamond-ii",
+                "diamond-i",
+                "champion"
+            ]
+        },
+        "new-blood": {
+            "slug": "new-blood",
+            "display": "New Blood",
+            "year": 9,
+            "season": 2,
+            "primary_color": "#f58223",
+            "secondary_color": "#f58223",
+            "is_filterable": false,
+            "started_at": "2024-06-11T13:00:00Z",
+            "ended_at": "2024-09-10T12:59:59.999Z",
+            "ranks": [
+                "unranked",
+                "copper-v",
+                "copper-iv",
+                "copper-iii",
+                "copper-ii",
+                "copper-i",
+                "bronze-v",
+                "bronze-iv",
+                "bronze-iii",
+                "bronze-ii",
+                "bronze-i",
+                "silver-v",
+                "silver-iv",
+                "silver-iii",
+                "silver-ii",
+                "silver-i",
+                "gold-v",
+                "gold-iv",
+                "gold-iii",
+                "gold-ii",
+                "gold-i",
+                "platinum-v",
+                "platinum-iv",
+                "platinum-iii",
+                "platinum-ii",
+                "platinum-i",
+                "emerald-v",
+                "emerald-iv",
+                "emerald-iii",
+                "emerald-ii",
+                "emerald-i",
+                "diamond-v",
+                "diamond-iv",
+                "diamond-iii",
+                "diamond-ii",
+                "diamond-i",
+                "champion"
+            ]
+        },
+        "silent-hunt": {
+            "slug": "silent-hunt",
+            "display": "Silent Hunt",
+            "year": 11,
+            "season": 1,
+            "primary_color": "#3a6b4e",
+            "secondary_color": "#4e9169",
+            "is_filterable": true,
+            "started_at": "2026-03-03T14:00:00Z",
+            "ended_at": "2026-06-02T12:59:59.999Z",
+            "ranks": [
+                "unranked",
+                "copper-v",
+                "copper-iv",
+                "copper-iii",
+                "copper-ii",
+                "copper-i",
+                "bronze-v",
+                "bronze-iv",
+                "bronze-iii",
+                "bronze-ii",
+                "bronze-i",
+                "silver-v",
+                "silver-iv",
+                "silver-iii",
+                "silver-ii",
+                "silver-i",
+                "gold-v",
+                "gold-iv",
+                "gold-iii",
+                "gold-ii",
+                "gold-i",
+                "platinum-v",
+                "platinum-iv",
+                "platinum-iii",
+                "platinum-ii",
+                "platinum-i",
+                "emerald-v",
+                "emerald-iv",
+                "emerald-iii",
+                "emerald-ii",
+                "emerald-i",
+                "diamond-v",
+                "diamond-iv",
+                "diamond-iii",
+                "diamond-ii",
+                "diamond-i",
+                "champion"
+            ]
+        },
+        "vital-signal": {
+            "slug": "vital-signal",
+            "display": "Vital Signal",
+            "year": 11,
+            "season": 4,
+            "primary_color": "#3b6183",
+            "secondary_color": "#4e80ad",
+            "is_filterable": true,
+            "started_at": "2026-12-01T14:00:00Z",
+            "ranks": [
+                "v7-unranked",
+                "v7-copper-v",
+                "v7-copper-iv",
+                "v7-copper-iii",
+                "v7-copper-ii",
+                "v7-copper-i",
+                "v7-bronze-v",
+                "v7-bronze-iv",
+                "v7-bronze-iii",
+                "v7-bronze-ii",
+                "v7-bronze-i",
+                "v7-silver-v",
+                "v7-silver-iv",
+                "v7-silver-iii",
+                "v7-silver-ii",
+                "v7-silver-i",
+                "v7-gold-v",
+                "v7-gold-iv",
+                "v7-gold-iii",
+                "v7-gold-ii",
+                "v7-gold-i",
+                "v7-platinum-v",
+                "v7-platinum-iv",
+                "v7-platinum-iii",
+                "v7-platinum-ii",
+                "v7-platinum-i",
+                "v7-emerald-v",
+                "v7-emerald-iv",
+                "v7-emerald-iii",
+                "v7-emerald-ii",
+                "v7-emerald-i",
+                "v7-diamond-v",
+                "v7-diamond-iv",
+                "v7-diamond-iii",
+                "v7-diamond-ii",
+                "v7-diamond-i",
+                "v7-champion-v",
+                "v7-champion-iv",
+                "v7-champion-iii",
+                "v7-champion-ii",
+                "v7-champion-i"
+            ]
+        },
+        "twin-shells": {
+            "slug": "twin-shells",
+            "display": "Twin Shells",
+            "year": 9,
+            "season": 3,
+            "primary_color": "#cc71d9",
+            "secondary_color": "#ab3dbb",
+            "is_filterable": false,
+            "started_at": "2024-09-10T13:00:00Z",
+            "ended_at": "2024-12-03T13:59:59.999Z",
+            "ranks": [
+                "unranked",
+                "copper-v",
+                "copper-iv",
+                "copper-iii",
+                "copper-ii",
+                "copper-i",
+                "bronze-v",
+                "bronze-iv",
+                "bronze-iii",
+                "bronze-ii",
+                "bronze-i",
+                "silver-v",
+                "silver-iv",
+                "silver-iii",
+                "silver-ii",
+                "silver-i",
+                "gold-v",
+                "gold-iv",
+                "gold-iii",
+                "gold-ii",
+                "gold-i",
+                "platinum-v",
+                "platinum-iv",
+                "platinum-iii",
+                "platinum-ii",
+                "platinum-i",
+                "emerald-v",
+                "emerald-iv",
+                "emerald-iii",
+                "emerald-ii",
+                "emerald-i",
+                "diamond-v",
+                "diamond-iv",
+                "diamond-iii",
+                "diamond-ii",
+                "diamond-i",
+                "champion"
+            ]
+        }
+    },
+    "upcoming_seasons": {},
+    "rank_tiers": {
+        "unranked": {
+            "slug": "unranked",
+            "display": "No Rank",
+            "color": "#575757"
+        },
+        "silver": {
+            "slug": "silver",
+            "display": "Silver",
+            "color": "#a6a6a6"
+        },
+        "emerald": {
+            "slug": "emerald",
+            "display": "Emerald",
+            "color": "#0ac142"
+        },
+        "champion": {
+            "slug": "champion",
+            "display": "Champions",
+            "color": "#e20b6b"
+        },
+        "platinum": {
+            "slug": "platinum",
+            "display": "Platinum",
+            "color": "#32d1ce"
+        },
+        "copper": {
+            "slug": "copper",
+            "display": "Copper",
+            "color": "#b31323"
+        },
+        "gold": {
+            "slug": "gold",
+            "display": "Gold",
+            "color": "#ffe14c"
+        },
+        "diamond": {
+            "slug": "diamond",
+            "display": "Diamond",
+            "color": "#be99ff"
+        },
+        "bronze": {
+            "slug": "bronze",
+            "display": "Bronze",
+            "color": "#db9d18"
+        }
+    },
+    "ranks": {
+        "v7-copper-ii": {
+            "slug": "v7-copper-ii",
+            "display": "Copper II",
+            "tier": "copper",
+            "min_points": 1300,
+            "max_points": 1399,
+            "has_position": false
+        },
+        "v7-copper-iii": {
+            "slug": "v7-copper-iii",
+            "display": "Copper III",
+            "tier": "copper",
+            "min_points": 1200,
+            "max_points": 1299,
+            "has_position": false
+        },
+        "emerald-v": {
+            "slug": "emerald-v",
+            "display": "Emerald V",
+            "tier": "emerald",
+            "min_points": 3500,
+            "max_points": 3599,
+            "has_position": false
+        },
+        "silver-v": {
+            "slug": "silver-v",
+            "display": "Silver V",
+            "tier": "silver",
+            "min_points": 2000,
+            "max_points": 2099,
+            "has_position": false
+        },
+        "gold-iv": {
+            "slug": "gold-iv",
+            "display": "Gold IV",
+            "tier": "gold",
+            "min_points": 2600,
+            "max_points": 2699,
+            "has_position": false
+        },
+        "v7-emerald-iv": {
+            "slug": "v7-emerald-iv",
+            "display": "Emerald IV",
+            "tier": "emerald",
+            "min_points": 3600,
+            "max_points": 3699,
+            "has_position": false
+        },
+        "gold-iii": {
+            "slug": "gold-iii",
+            "display": "Gold III",
+            "tier": "gold",
+            "min_points": 2700,
+            "max_points": 2799,
+            "has_position": false
+        },
+        "v7-bronze-iv": {
+            "slug": "v7-bronze-iv",
+            "display": "Bronze IV",
+            "tier": "bronze",
+            "min_points": 1600,
+            "max_points": 1699,
+            "has_position": false
+        },
+        "emerald-iv": {
+            "slug": "emerald-iv",
+            "display": "Emerald IV",
+            "tier": "emerald",
+            "min_points": 3600,
+            "max_points": 3699,
+            "has_position": false
+        },
+        "v7-silver-iii": {
+            "slug": "v7-silver-iii",
+            "display": "Silver III",
+            "tier": "silver",
+            "min_points": 2200,
+            "max_points": 2299,
+            "has_position": false
+        },
+        "silver-iv": {
+            "slug": "silver-iv",
+            "display": "Silver IV",
+            "tier": "silver",
+            "min_points": 2100,
+            "max_points": 2199,
+            "has_position": false
+        },
+        "copper-iv": {
+            "slug": "copper-iv",
+            "display": "Copper IV",
+            "tier": "copper",
+            "min_points": 1100,
+            "max_points": 1199,
+            "has_position": false
+        },
+        "v7-emerald-i": {
+            "slug": "v7-emerald-i",
+            "display": "Emerald I",
+            "tier": "emerald",
+            "min_points": 3900,
+            "max_points": 3999,
+            "has_position": false
+        },
+        "copper-i": {
+            "slug": "copper-i",
+            "display": "Copper I",
+            "tier": "copper",
+            "min_points": 1400,
+            "max_points": 1499,
+            "has_position": false
+        },
+        "emerald-i": {
+            "slug": "emerald-i",
+            "display": "Emerald I",
+            "tier": "emerald",
+            "min_points": 3900,
+            "max_points": 3999,
+            "has_position": false
+        },
+        "bronze-i": {
+            "slug": "bronze-i",
+            "display": "Bronze I",
+            "tier": "bronze",
+            "min_points": 1900,
+            "max_points": 1999,
+            "has_position": false
+        },
+        "v7-bronze-v": {
+            "slug": "v7-bronze-v",
+            "display": "Bronze V",
+            "tier": "bronze",
+            "min_points": 1500,
+            "max_points": 1599,
+            "has_position": false
+        },
+        "legend-division": {
+            "slug": "legend-division",
+            "display": "Legend",
+            "tier": "champion",
+            "has_position": false
+        },
+        "bronze-v": {
+            "slug": "bronze-v",
+            "display": "Bronze V",
+            "tier": "bronze",
+            "min_points": 1500,
+            "max_points": 1599,
+            "has_position": false
+        },
+        "v7-bronze-ii": {
+            "slug": "v7-bronze-ii",
+            "display": "Bronze II",
+            "tier": "bronze",
+            "min_points": 1800,
+            "max_points": 1899,
+            "has_position": false
+        },
+        "emerald-iii": {
+            "slug": "emerald-iii",
+            "display": "Emerald III",
+            "tier": "emerald",
+            "min_points": 3700,
+            "max_points": 3799,
+            "has_position": false
+        },
+        "v7-champion-v": {
+            "slug": "v7-champion-v",
+            "display": "Champion V",
+            "tier": "champion",
+            "min_points": 4500,
+            "max_points": 4599,
+            "has_position": false
+        },
+        "champion": {
+            "slug": "champion",
+            "display": "Champions",
+            "tier": "champion",
+            "min_points": 4500,
+            "has_position": true,
+            "position_image_slug": "champion-position"
+        },
+        "diamond-iii": {
+            "slug": "diamond-iii",
+            "display": "Diamond\u00a0III",
+            "tier": "diamond",
+            "min_points": 4200,
+            "max_points": 4299,
+            "has_position": false
+        },
+        "diamond-v": {
+            "slug": "diamond-v",
+            "display": "Diamond V",
+            "tier": "diamond",
+            "min_points": 4000,
+            "max_points": 4099,
+            "has_position": false
+        },
+        "diamond-iv": {
+            "slug": "diamond-iv",
+            "display": "Diamond IV",
+            "tier": "diamond",
+            "min_points": 4100,
+            "max_points": 4199,
+            "has_position": false
+        },
+        "diamond-ii": {
+            "slug": "diamond-ii",
+            "display": "Diamond\u00a0II",
+            "tier": "diamond",
+            "min_points": 4300,
+            "max_points": 4399,
+            "has_position": false
+        },
+        "v7-emerald-ii": {
+            "slug": "v7-emerald-ii",
+            "display": "Emerald II",
+            "tier": "emerald",
+            "min_points": 3800,
+            "max_points": 3899,
+            "has_position": false
+        },
+        "platinum-iii": {
+            "slug": "platinum-iii",
+            "display": "Platinum III",
+            "tier": "platinum",
+            "min_points": 3200,
+            "max_points": 3299,
+            "has_position": false
+        },
+        "v7-gold-ii": {
+            "slug": "v7-gold-ii",
+            "display": "Gold II",
+            "tier": "gold",
+            "min_points": 2800,
+            "max_points": 2899,
+            "has_position": false
+        },
+        "v7-gold-i": {
+            "slug": "v7-gold-i",
+            "display": "Gold I",
+            "tier": "gold",
+            "min_points": 2900,
+            "max_points": 2999,
+            "has_position": false
+        },
+        "v7-diamond-iii": {
+            "slug": "v7-diamond-iii",
+            "display": "Diamond\u00a0III",
+            "tier": "diamond",
+            "min_points": 4200,
+            "max_points": 4299,
+            "has_position": false
+        },
+        "unranked": {
+            "slug": "unranked",
+            "display": "No Rank",
+            "tier": "unranked",
+            "max_points": 999,
+            "has_position": false
+        },
+        "v7-emerald-v": {
+            "slug": "v7-emerald-v",
+            "display": "Emerald V",
+            "tier": "emerald",
+            "min_points": 3500,
+            "max_points": 3599,
+            "has_position": false
+        },
+        "silver-iii": {
+            "slug": "silver-iii",
+            "display": "Silver III",
+            "tier": "silver",
+            "min_points": 2200,
+            "max_points": 2299,
+            "has_position": false
+        },
+        "platinum-ii": {
+            "slug": "platinum-ii",
+            "display": "Platinum II",
+            "tier": "platinum",
+            "min_points": 3300,
+            "max_points": 3399,
+            "has_position": false
+        },
+        "copper-iii": {
+            "slug": "copper-iii",
+            "display": "Copper III",
+            "tier": "copper",
+            "min_points": 1200,
+            "max_points": 1299,
+            "has_position": false
+        },
+        "copper-ii": {
+            "slug": "copper-ii",
+            "display": "Copper II",
+            "tier": "copper",
+            "min_points": 1300,
+            "max_points": 1399,
+            "has_position": false
+        },
+        "platinum-v": {
+            "slug": "platinum-v",
+            "display": "Platinum V",
+            "tier": "platinum",
+            "min_points": 3000,
+            "max_points": 3099,
+            "has_position": false
+        },
+        "v7-platinum-i": {
+            "slug": "v7-platinum-i",
+            "display": "Platinum I",
+            "tier": "platinum",
+            "min_points": 3400,
+            "max_points": 3499,
+            "has_position": false
+        },
+        "v7-diamond-v": {
+            "slug": "v7-diamond-v",
+            "display": "Diamond V",
+            "tier": "diamond",
+            "min_points": 4000,
+            "max_points": 4099,
+            "has_position": false
+        },
+        "silver-ii": {
+            "slug": "silver-ii",
+            "display": "Silver II",
+            "tier": "silver",
+            "min_points": 2300,
+            "max_points": 2399,
+            "has_position": false
+        },
+        "diamond-i": {
+            "slug": "diamond-i",
+            "display": "Diamond I",
+            "tier": "diamond",
+            "min_points": 4400,
+            "max_points": 4499,
+            "has_position": false
+        },
+        "v7-platinum-v": {
+            "slug": "v7-platinum-v",
+            "display": "Platinum V",
+            "tier": "platinum",
+            "min_points": 3000,
+            "max_points": 3099,
+            "has_position": false
+        },
+        "v7-gold-iv": {
+            "slug": "v7-gold-iv",
+            "display": "Gold IV",
+            "tier": "gold",
+            "min_points": 2600,
+            "max_points": 2699,
+            "has_position": false
+        },
+        "gold-i": {
+            "slug": "gold-i",
+            "display": "Gold I",
+            "tier": "gold",
+            "min_points": 2900,
+            "max_points": 2999,
+            "has_position": false
+        },
+        "bronze-iv": {
+            "slug": "bronze-iv",
+            "display": "Bronze IV",
+            "tier": "bronze",
+            "min_points": 1600,
+            "max_points": 1699,
+            "has_position": false
+        },
+        "v7-silver-iv": {
+            "slug": "v7-silver-iv",
+            "display": "Silver IV",
+            "tier": "silver",
+            "min_points": 2100,
+            "max_points": 2199,
+            "has_position": false
+        },
+        "v7-diamond-i": {
+            "slug": "v7-diamond-i",
+            "display": "Diamond I",
+            "tier": "diamond",
+            "min_points": 4400,
+            "max_points": 4499,
+            "has_position": false
+        },
+        "v7-bronze-iii": {
+            "slug": "v7-bronze-iii",
+            "display": "Bronze III",
+            "tier": "bronze",
+            "min_points": 1700,
+            "max_points": 1799,
+            "has_position": false
+        },
+        "v7-unranked": {
+            "slug": "v7-unranked",
+            "display": "No Rank",
+            "tier": "unranked",
+            "max_points": 999,
+            "has_position": false
+        },
+        "v7-silver-ii": {
+            "slug": "v7-silver-ii",
+            "display": "Silver II",
+            "tier": "silver",
+            "min_points": 2300,
+            "max_points": 2399,
+            "has_position": false
+        },
+        "emerald-ii": {
+            "slug": "emerald-ii",
+            "display": "Emerald II",
+            "tier": "emerald",
+            "min_points": 3800,
+            "max_points": 3899,
+            "has_position": false
+        },
+        "v7-platinum-ii": {
+            "slug": "v7-platinum-ii",
+            "display": "Platinum II",
+            "tier": "platinum",
+            "min_points": 3300,
+            "max_points": 3399,
+            "has_position": false
+        },
+        "v7-copper-iv": {
+            "slug": "v7-copper-iv",
+            "display": "Copper IV",
+            "tier": "copper",
+            "min_points": 1100,
+            "max_points": 1199,
+            "has_position": false
+        },
+        "v7-emerald-iii": {
+            "slug": "v7-emerald-iii",
+            "display": "Emerald III",
+            "tier": "emerald",
+            "min_points": 3700,
+            "max_points": 3799,
+            "has_position": false
+        },
+        "v7-bronze-i": {
+            "slug": "v7-bronze-i",
+            "display": "Bronze I",
+            "tier": "bronze",
+            "min_points": 1900,
+            "max_points": 1999,
+            "has_position": false
+        },
+        "platinum-iv": {
+            "slug": "platinum-iv",
+            "display": "Platinum IV",
+            "tier": "platinum",
+            "min_points": 3100,
+            "max_points": 3199,
+            "has_position": false
+        },
+        "gold-ii": {
+            "slug": "gold-ii",
+            "display": "Gold II",
+            "tier": "gold",
+            "min_points": 2800,
+            "max_points": 2899,
+            "has_position": false
+        },
+        "v7-copper-v": {
+            "slug": "v7-copper-v",
+            "display": "Copper V",
+            "tier": "copper",
+            "min_points": 1000,
+            "max_points": 1099,
+            "has_position": false
+        },
+        "v7-platinum-iii": {
+            "slug": "v7-platinum-iii",
+            "display": "Platinum III",
+            "tier": "platinum",
+            "min_points": 3200,
+            "max_points": 3299,
+            "has_position": false
+        },
+        "gold-v": {
+            "slug": "gold-v",
+            "display": "Gold V",
+            "tier": "gold",
+            "min_points": 2500,
+            "max_points": 2599,
+            "has_position": false
+        },
+        "v7-gold-iii": {
+            "slug": "v7-gold-iii",
+            "display": "Gold III",
+            "tier": "gold",
+            "min_points": 2700,
+            "max_points": 2799,
+            "has_position": false
+        },
+        "v7-copper-i": {
+            "slug": "v7-copper-i",
+            "display": "Copper I",
+            "tier": "copper",
+            "min_points": 1400,
+            "max_points": 1499,
+            "has_position": false
+        },
+        "v7-silver-i": {
+            "slug": "v7-silver-i",
+            "display": "Silver I",
+            "tier": "silver",
+            "min_points": 2400,
+            "max_points": 2499,
+            "has_position": false
+        },
+        "bronze-iii": {
+            "slug": "bronze-iii",
+            "display": "Bronze III",
+            "tier": "bronze",
+            "min_points": 1700,
+            "max_points": 1799,
+            "has_position": false
+        },
+        "platinum-i": {
+            "slug": "platinum-i",
+            "display": "Platinum I",
+            "tier": "platinum",
+            "min_points": 3400,
+            "max_points": 3499,
+            "has_position": false
+        },
+        "v7-gold-v": {
+            "slug": "v7-gold-v",
+            "display": "Gold V",
+            "tier": "gold",
+            "min_points": 2500,
+            "max_points": 2599,
+            "has_position": false
+        },
+        "v7-diamond-iv": {
+            "slug": "v7-diamond-iv",
+            "display": "Diamond IV",
+            "tier": "diamond",
+            "min_points": 4100,
+            "max_points": 4199,
+            "has_position": false
+        },
+        "v7-champion-iv": {
+            "slug": "v7-champion-iv",
+            "display": "Champion IV",
+            "tier": "champion",
+            "min_points": 4600,
+            "max_points": 4699,
+            "has_position": false
+        },
+        "v7-champion-iii": {
+            "slug": "v7-champion-iii",
+            "display": "Champion III",
+            "tier": "champion",
+            "min_points": 4700,
+            "max_points": 4799,
+            "has_position": false
+        },
+        "v7-diamond-ii": {
+            "slug": "v7-diamond-ii",
+            "display": "Diamond\u00a0II",
+            "tier": "diamond",
+            "min_points": 4300,
+            "max_points": 4399,
+            "has_position": false
+        },
+        "v7-champion-i": {
+            "slug": "v7-champion-i",
+            "display": "Champion I",
+            "tier": "champion",
+            "min_points": 4900,
+            "has_position": true,
+            "position_image_slug": "v7-champion-position"
+        },
+        "v7-platinum-iv": {
+            "slug": "v7-platinum-iv",
+            "display": "Platinum IV",
+            "tier": "platinum",
+            "min_points": 3100,
+            "max_points": 3199,
+            "has_position": false
+        },
+        "copper-v": {
+            "slug": "copper-v",
+            "display": "Copper V",
+            "tier": "copper",
+            "min_points": 1000,
+            "max_points": 1099,
+            "has_position": false
+        },
+        "bronze-ii": {
+            "slug": "bronze-ii",
+            "display": "Bronze II",
+            "tier": "bronze",
+            "min_points": 1800,
+            "max_points": 1899,
+            "has_position": false
+        },
+        "silver-i": {
+            "slug": "silver-i",
+            "display": "Silver I",
+            "tier": "silver",
+            "min_points": 2400,
+            "max_points": 2499,
+            "has_position": false
+        },
+        "v7-silver-v": {
+            "slug": "v7-silver-v",
+            "display": "Silver V",
+            "tier": "silver",
+            "min_points": 2000,
+            "max_points": 2099,
+            "has_position": false
+        },
+        "v7-champion-ii": {
+            "slug": "v7-champion-ii",
+            "display": "Champion II",
+            "tier": "champion",
+            "min_points": 4800,
+            "max_points": 4899,
+            "has_position": false
+        }
+    },
+    "ctus": {
+        "sasr": {
+            "slug": "sasr",
+            "display": "SASR"
+        },
+        "commando-battalion": {
+            "slug": "commando-battalion",
+            "display": "35TH COMMANDO BATTALION"
+        },
+        "cot": {
+            "slug": "cot",
+            "display": "COT"
+        },
+        "gign": {
+            "slug": "gign",
+            "display": "GIGN"
+        },
+        "geo": {
+            "slug": "geo",
+            "display": "GEO"
+        },
+        "itf": {
+            "slug": "itf",
+            "display": "INKABA TASK FORCE"
+        },
+        "apca": {
+            "slug": "apca",
+            "display": "APCA"
+        },
+        "unaffiliated": {
+            "slug": "unaffiliated",
+            "display": "UNAFFILIATED"
+        },
+        "keres-legion": {
+            "slug": "keres-legion",
+            "display": "KERES LEGION"
+        },
+        "jtf2": {
+            "slug": "jtf2",
+            "display": "JTF2"
+        },
+        "eru": {
+            "slug": "eru",
+            "display": "EMERGENCY RESPONSE UNIT"
+        },
+        "secret-service": {
+            "slug": "secret-service",
+            "display": "SECRET SERVICE"
+        },
+        "grom": {
+            "slug": "grom",
+            "display": "GROM"
+        },
+        "dae": {
+            "slug": "dae",
+            "display": "DAE"
+        },
+        "sat": {
+            "slug": "sat",
+            "display": "SAT"
+        },
+        "gis": {
+            "slug": "gis",
+            "display": "GIS"
+        },
+        "spetsnaz": {
+            "slug": "spetsnaz",
+            "display": "SPETSNAZ"
+        },
+        "navy": {
+            "slug": "navy",
+            "display": "NAVY SEAL"
+        },
+        "fbi": {
+            "slug": "fbi",
+            "display": "FBI SWAT"
+        },
+        "gigr": {
+            "slug": "gigr",
+            "display": "GIGR"
+        },
+        "reu": {
+            "slug": "reu",
+            "display": "REU"
+        },
+        "unit-777": {
+            "slug": "unit-777",
+            "display": "UNIT 777"
+        },
+        "ros": {
+            "slug": "ros",
+            "display": "ROS"
+        },
+        "gsutr": {
+            "slug": "gsutr",
+            "display": "GSUTR"
+        },
+        "bope": {
+            "slug": "bope",
+            "display": "BOPE"
+        },
+        "nighthaven": {
+            "slug": "nighthaven",
+            "display": "NIGHTHAVEN"
+        },
+        "starnet": {
+            "slug": "starnet",
+            "display": "STAR-NET AVIATION"
+        },
+        "gsg-9": {
+            "slug": "gsg-9",
+            "display": "GSG 9"
+        },
+        "smb": {
+            "slug": "smb",
+            "display": "707th SMB"
+        },
+        "sfg": {
+            "slug": "sfg",
+            "display": "SFG"
+        },
+        "sas": {
+            "slug": "sas",
+            "display": "SAS"
+        },
+        "sdu": {
+            "slug": "sdu",
+            "display": "SDU"
+        },
+        "nzsas": {
+            "slug": "nzsas",
+            "display": "NZSAS"
+        },
+        "cbrn": {
+            "slug": "cbrn",
+            "display": "CBRN THREAT UNIT"
+        },
+        "jaeger-corps": {
+            "slug": "jaeger-corps",
+            "display": "JAEGER CORPS"
+        },
+        "ekam": {
+            "slug": "ekam",
+            "display": "SAS"
+        },
+        "afeau": {
+            "slug": "afeau",
+            "display": "AFEAU"
+        },
+        "fuerzas-especiales": {
+            "slug": "fuerzas-especiales",
+            "display": "FUERZAS ESPECIALES"
+        }
+    },
+    "difficulty_ratings": {
+        "high": {
+            "slug": "high",
+            "display": "High",
+            "rating": 3
+        },
+        "low": {
+            "slug": "low",
+            "display": "Low",
+            "rating": 1
+        },
+        "medium": {
+            "slug": "medium",
+            "display": "Medium",
+            "rating": 2
+        }
+    },
+    "operator_playstyles": {
+        "attacker-entry-fragger": {
+            "slug": "attacker-entry-fragger",
+            "display": "Front-Line",
+            "is_filterable": true
+        },
+        "defender-intel-provider": {
+            "slug": "defender-intel-provider",
+            "display": "Intel",
+            "is_filterable": true
+        },
+        "defender-utility-denier": {
+            "slug": "defender-utility-denier",
+            "display": "Anti-Gadget",
+            "is_filterable": true
+        },
+        "attacker-breacher": {
+            "slug": "attacker-breacher",
+            "display": "Breach",
+            "is_filterable": true
+        },
+        "defender-debuffer": {
+            "slug": "defender-debuffer",
+            "display": "Crowd Control",
+            "is_filterable": true
+        },
+        "defender-trapper": {
+            "slug": "defender-trapper",
+            "display": "Trapper",
+            "is_filterable": true
+        },
+        "attacker-intel-provider": {
+            "slug": "attacker-intel-provider",
+            "display": "Intel",
+            "is_filterable": true
+        },
+        "attacker-supporter": {
+            "slug": "attacker-supporter",
+            "display": "Support",
+            "is_filterable": true
+        },
+        "attacker-roam-clearer": {
+            "slug": "attacker-roam-clearer",
+            "display": "Map Control",
+            "is_filterable": true
+        },
+        "defender-entry-denier": {
+            "slug": "defender-entry-denier",
+            "display": "Trapper",
+            "is_filterable": true
+        },
+        "defender-supporter": {
+            "slug": "defender-supporter",
+            "display": "Support",
+            "is_filterable": true
+        },
+        "attacker-utility-clearer": {
+            "slug": "attacker-utility-clearer",
+            "display": "Anti-Gadget",
+            "is_filterable": true
+        },
+        "undefined": {
+            "slug": "undefined",
+            "display": "Undefined",
+            "is_filterable": false
+        }
+    },
+    "operator_positions": {
+        "attacker-core": {
+            "slug": "attacker-core",
+            "display": "Core",
+            "is_filterable": true
+        },
+        "undefined": {
+            "slug": "undefined",
+            "display": "Undefined",
+            "is_filterable": false
+        },
+        "attacker-flank": {
+            "slug": "attacker-flank",
+            "display": "Flank",
+            "is_filterable": true
+        },
+        "defender-anchor": {
+            "slug": "defender-anchor",
+            "display": "Anchor",
+            "is_filterable": true
+        },
+        "defender-roamer": {
+            "slug": "defender-roamer",
+            "display": "Roamer",
+            "is_filterable": true
+        }
+    },
+    "operator_sides": {
+        "defender": {
+            "slug": "defender",
+            "display": "Defender",
+            "is_filterable": true
+        },
+        "invalid": {
+            "slug": "invalid",
+            "display": "Attacker",
+            "is_filterable": false
+        },
+        "attacker": {
+            "slug": "attacker",
+            "display": "Attacker",
+            "is_filterable": true
+        },
+        "both": {
+            "slug": "both",
+            "display": "Defender",
+            "is_filterable": false
+        }
+    },
+    "operators": {
+        "thunderbird": {
+            "slug": "thunderbird",
+            "display": "Thunderbird",
+            "color": "#7F3C32",
+            "ctu": "starnet",
+            "side": "defender",
+            "position": "defender-roamer",
+            "difficulty": "low",
+            "playstyles": [
+                "defender-supporter"
+            ]
+        },
+        "iq": {
+            "slug": "iq",
+            "display": "Iq",
+            "color": "#FBBB3F",
+            "ctu": "gsg-9",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "high",
+            "playstyles": [
+                "attacker-intel-provider",
+                "attacker-supporter"
+            ]
+        },
+        "capitao": {
+            "slug": "capitao",
+            "display": "Capit\u00e3o",
+            "color": "#3E7F3F",
+            "ctu": "bope",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-roam-clearer",
+                "attacker-entry-fragger"
+            ]
+        },
+        "castle": {
+            "slug": "castle",
+            "display": "Castle",
+            "color": "#D75B2A",
+            "ctu": "fbi",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "medium",
+            "playstyles": [
+                "defender-entry-denier",
+                "defender-supporter"
+            ]
+        },
+        "ace": {
+            "slug": "ace",
+            "display": "Ace",
+            "color": "#2B7F90",
+            "ctu": "nighthaven",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-breacher",
+                "attacker-utility-clearer"
+            ]
+        },
+        "ram": {
+            "slug": "ram",
+            "display": "Ram",
+            "color": "#F67F20",
+            "ctu": "commando-battalion",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-utility-clearer",
+                "attacker-breacher"
+            ]
+        },
+        "doc": {
+            "slug": "doc",
+            "display": "Doc",
+            "color": "#315978",
+            "ctu": "gign",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "low",
+            "playstyles": [
+                "defender-supporter"
+            ]
+        },
+        "valkyrie": {
+            "slug": "valkyrie",
+            "display": "Valkyrie",
+            "color": "#BD8833",
+            "ctu": "navy",
+            "side": "defender",
+            "position": "defender-roamer",
+            "difficulty": "medium",
+            "playstyles": [
+                "defender-intel-provider",
+                "defender-supporter"
+            ]
+        },
+        "sentry": {
+            "slug": "sentry",
+            "display": "Sentry",
+            "color": "#FF8E2D",
+            "ctu": "ros",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "low",
+            "playstyles": [
+                "defender-supporter"
+            ]
+        },
+        "mozzie": {
+            "slug": "mozzie",
+            "display": "Mozzie",
+            "color": "#D31850",
+            "ctu": "sasr",
+            "side": "defender",
+            "position": "defender-roamer",
+            "difficulty": "medium",
+            "playstyles": [
+                "defender-utility-denier",
+                "defender-intel-provider"
+            ]
+        },
+        "skopos": {
+            "slug": "skopos",
+            "display": "Skop\u00f3s",
+            "color": "#88666F",
+            "ctu": "ekam",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "medium",
+            "playstyles": [
+                "defender-entry-denier",
+                "defender-trapper"
+            ]
+        },
+        "solid-snake": {
+            "slug": "solid-snake",
+            "display": "Solid Snake",
+            "color": "#C72429",
+            "ctu": "unaffiliated",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-intel-provider",
+                "attacker-entry-fragger"
+            ]
+        },
+        "kapkan": {
+            "slug": "kapkan",
+            "display": "Kapkan",
+            "color": "#A62222",
+            "ctu": "spetsnaz",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "low",
+            "playstyles": [
+                "defender-entry-denier",
+                "defender-trapper"
+            ]
+        },
+        "finka": {
+            "slug": "finka",
+            "display": "Finka",
+            "color": "#FEAD33",
+            "ctu": "cbrn",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-supporter",
+                "attacker-entry-fragger"
+            ]
+        },
+        "maverick": {
+            "slug": "maverick",
+            "display": "Maverick",
+            "color": "#708090",
+            "ctu": "gsutr",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-breacher",
+                "attacker-entry-fragger"
+            ]
+        },
+        "frost": {
+            "slug": "frost",
+            "display": "Frost",
+            "color": "#00789E",
+            "ctu": "jtf2",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "low",
+            "playstyles": [
+                "defender-entry-denier",
+                "defender-trapper"
+            ]
+        },
+        "blitz": {
+            "slug": "blitz",
+            "display": "Blitz",
+            "color": "#FBBB3F",
+            "ctu": "gsg-9",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "high",
+            "playstyles": [
+                "attacker-roam-clearer",
+                "attacker-entry-fragger"
+            ]
+        },
+        "mira": {
+            "slug": "mira",
+            "display": "Mira",
+            "color": "#673081",
+            "ctu": "geo",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "high",
+            "playstyles": [
+                "defender-intel-provider",
+                "defender-supporter"
+            ]
+        },
+        "nomad": {
+            "slug": "nomad",
+            "display": "Nomad",
+            "color": "#A2794B",
+            "ctu": "gigr",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "high",
+            "playstyles": [
+                "attacker-roam-clearer",
+                "attacker-entry-fragger"
+            ]
+        },
+        "kaid": {
+            "slug": "kaid",
+            "display": "Kaid",
+            "color": "#A2794B",
+            "ctu": "gigr",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "medium",
+            "playstyles": [
+                "defender-entry-denier",
+                "defender-utility-denier"
+            ]
+        },
+        "kali": {
+            "slug": "kali",
+            "display": "Kali",
+            "color": "#00BFCA",
+            "ctu": "nighthaven",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-supporter",
+                "attacker-utility-clearer"
+            ]
+        },
+        "oryx": {
+            "slug": "oryx",
+            "display": "Oryx",
+            "color": "#8C638C",
+            "ctu": "unaffiliated",
+            "side": "defender",
+            "position": "defender-roamer",
+            "difficulty": "medium",
+            "playstyles": [
+                "defender-supporter"
+            ]
+        },
+        "montagne": {
+            "slug": "montagne",
+            "display": "Montagne",
+            "color": "#315978",
+            "ctu": "gign",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "high",
+            "playstyles": [
+                "attacker-intel-provider",
+                "attacker-supporter"
+            ]
+        },
+        "striker": {
+            "slug": "striker",
+            "display": "Striker",
+            "color": "#FF8E2D",
+            "ctu": "ros",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-supporter"
+            ]
+        },
+        "ash": {
+            "slug": "ash",
+            "display": "Ash",
+            "color": "#D75B2A",
+            "ctu": "fbi",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-breacher",
+                "attacker-entry-fragger"
+            ]
+        },
+        "alibi": {
+            "slug": "alibi",
+            "display": "Alibi",
+            "color": "#929637",
+            "ctu": "gis",
+            "side": "defender",
+            "position": "defender-roamer",
+            "difficulty": "high",
+            "playstyles": [
+                "defender-intel-provider",
+                "defender-trapper"
+            ]
+        },
+        "fuze": {
+            "slug": "fuze",
+            "display": "Fuze",
+            "color": "#A62222",
+            "ctu": "spetsnaz",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-utility-clearer"
+            ]
+        },
+        "glaz": {
+            "slug": "glaz",
+            "display": "Glaz",
+            "color": "#A62222",
+            "ctu": "spetsnaz",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-intel-provider",
+                "attacker-supporter"
+            ]
+        },
+        "gridlock": {
+            "slug": "gridlock",
+            "display": "Gridlock",
+            "color": "#D31850",
+            "ctu": "sasr",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-supporter",
+                "attacker-roam-clearer"
+            ]
+        },
+        "brava": {
+            "slug": "brava",
+            "display": "Brava",
+            "color": "#45ABF3",
+            "ctu": "cot",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "high",
+            "playstyles": [
+                "attacker-intel-provider",
+                "attacker-utility-clearer"
+            ]
+        },
+        "zofia": {
+            "slug": "zofia",
+            "display": "Zofia",
+            "color": "#419291",
+            "ctu": "grom",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-breacher",
+                "attacker-utility-clearer"
+            ]
+        },
+        "tubarao": {
+            "slug": "tubarao",
+            "display": "Tubar\u00e3o",
+            "color": "#3A6E75",
+            "ctu": "dae",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "medium",
+            "playstyles": [
+                "defender-utility-denier",
+                "defender-debuffer"
+            ]
+        },
+        "denari": {
+            "slug": "denari",
+            "display": "Denari",
+            "color": "#C82127",
+            "ctu": "nighthaven",
+            "side": "defender",
+            "position": "defender-roamer",
+            "difficulty": "high",
+            "playstyles": [
+                "defender-utility-denier",
+                "defender-debuffer"
+            ]
+        },
+        "zero": {
+            "slug": "zero",
+            "display": "Zero",
+            "color": "#6CA542",
+            "ctu": "ros",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-utility-clearer",
+                "attacker-intel-provider"
+            ]
+        },
+        "solis": {
+            "slug": "solis",
+            "display": "Solis",
+            "color": "#E7411F",
+            "ctu": "afeau",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "high",
+            "playstyles": [
+                "defender-intel-provider",
+                "defender-supporter"
+            ]
+        },
+        "sledge": {
+            "slug": "sledge",
+            "display": "Sledge",
+            "color": "#88666F",
+            "ctu": "sas",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-breacher",
+                "attacker-utility-clearer"
+            ]
+        },
+        "tachanka": {
+            "slug": "tachanka",
+            "display": "Tachanka",
+            "color": "#A62222",
+            "ctu": "spetsnaz",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "low",
+            "playstyles": [
+                "defender-entry-denier",
+                "defender-debuffer"
+            ]
+        },
+        "bandit": {
+            "slug": "bandit",
+            "display": "Bandit",
+            "color": "#FBBB3F",
+            "ctu": "gsg-9",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "low",
+            "playstyles": [
+                "defender-entry-denier",
+                "defender-utility-denier"
+            ]
+        },
+        "lesion": {
+            "slug": "lesion",
+            "display": "Lesion",
+            "color": "#AA4825",
+            "ctu": "sdu",
+            "side": "defender",
+            "position": "defender-roamer",
+            "difficulty": "low",
+            "playstyles": [
+                "defender-entry-denier",
+                "defender-trapper"
+            ]
+        },
+        "caveira": {
+            "slug": "caveira",
+            "display": "Caveira",
+            "color": "#3E7F3F",
+            "ctu": "bope",
+            "side": "defender",
+            "position": "defender-roamer",
+            "difficulty": "high",
+            "playstyles": [
+                "defender-intel-provider",
+                "defender-debuffer"
+            ]
+        },
+        "hibana": {
+            "slug": "hibana",
+            "display": "Hibana",
+            "color": "#942838",
+            "ctu": "sat",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-breacher",
+                "attacker-entry-fragger"
+            ]
+        },
+        "vigil": {
+            "slug": "vigil",
+            "display": "Vigil",
+            "color": "#BEC9CA",
+            "ctu": "smb",
+            "side": "defender",
+            "position": "defender-roamer",
+            "difficulty": "high",
+            "playstyles": [
+                "defender-utility-denier",
+                "defender-debuffer"
+            ]
+        },
+        "deimos": {
+            "slug": "deimos",
+            "display": "Deimos",
+            "color": "#EF4C38",
+            "ctu": "keres-legion",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-intel-provider",
+                "attacker-roam-clearer"
+            ]
+        },
+        "mute": {
+            "slug": "mute",
+            "display": "Mute",
+            "color": "#88666F",
+            "ctu": "sas",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "low",
+            "playstyles": [
+                "defender-utility-denier",
+                "defender-debuffer"
+            ]
+        },
+        "fenrir": {
+            "slug": "fenrir",
+            "display": "Fenrir",
+            "color": "#5F51BF",
+            "ctu": "unaffiliated",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "high",
+            "playstyles": [
+                "defender-trapper",
+                "defender-debuffer"
+            ]
+        },
+        "amaru": {
+            "slug": "amaru",
+            "display": "Amaru",
+            "color": "#17650B",
+            "ctu": "apca",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-roam-clearer",
+                "attacker-entry-fragger"
+            ]
+        },
+        "thermite": {
+            "slug": "thermite",
+            "display": "Thermite",
+            "color": "#D75B2A",
+            "ctu": "fbi",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-breacher",
+                "attacker-supporter"
+            ]
+        },
+        "maestro": {
+            "slug": "maestro",
+            "display": "Maestro",
+            "color": "#929637",
+            "ctu": "gis",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "medium",
+            "playstyles": [
+                "defender-utility-denier",
+                "defender-intel-provider"
+            ]
+        },
+        "grim": {
+            "slug": "grim",
+            "display": "Grim",
+            "color": "#DCC53D",
+            "ctu": "nighthaven",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-roam-clearer",
+                "attacker-entry-fragger"
+            ]
+        },
+        "iana": {
+            "slug": "iana",
+            "display": "Iana",
+            "color": "#8C638C",
+            "ctu": "reu",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-entry-fragger",
+                "attacker-intel-provider"
+            ]
+        },
+        "osa": {
+            "slug": "osa",
+            "display": "Osa",
+            "color": "#FD972C",
+            "ctu": "nighthaven",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-intel-provider",
+                "attacker-supporter"
+            ]
+        },
+        "noor": {
+            "slug": "noor",
+            "display": "Noor",
+            "color": "#ffd160",
+            "ctu": "unit-777",
+            "side": "defender",
+            "position": "defender-roamer",
+            "difficulty": "medium",
+            "playstyles": [
+                "defender-debuffer"
+            ]
+        },
+        "buck": {
+            "slug": "buck",
+            "display": "Buck",
+            "color": "#00789E",
+            "ctu": "jtf2",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-supporter",
+                "attacker-breacher"
+            ]
+        },
+        "nokk": {
+            "slug": "nokk",
+            "display": "N\u00f8kk",
+            "color": "#25387D",
+            "ctu": "jaeger-corps",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "high",
+            "playstyles": [
+                "attacker-roam-clearer",
+                "attacker-entry-fragger"
+            ]
+        },
+        "recruit": {
+            "slug": "recruit",
+            "display": "Recruit",
+            "color": "#315978",
+            "ctu": "fbi",
+            "side": "both",
+            "position": "undefined",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-supporter",
+                "defender-supporter"
+            ]
+        },
+        "blackbeard": {
+            "slug": "blackbeard",
+            "display": "Blackbeard",
+            "color": "#BD8833",
+            "ctu": "navy",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-supporter"
+            ]
+        },
+        "dokkaebi": {
+            "slug": "dokkaebi",
+            "display": "Dokkaebi",
+            "color": "#BEC9CA",
+            "ctu": "smb",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-intel-provider",
+                "attacker-roam-clearer"
+            ]
+        },
+        "goyo": {
+            "slug": "goyo",
+            "display": "Goyo",
+            "color": "#17650B",
+            "ctu": "fuerzas-especiales",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "medium",
+            "playstyles": [
+                "defender-entry-denier",
+                "defender-trapper"
+            ]
+        },
+        "sens": {
+            "slug": "sens",
+            "display": "Sens",
+            "color": "#59BDA5",
+            "ctu": "sfg",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-supporter",
+                "attacker-roam-clearer"
+            ]
+        },
+        "wamai": {
+            "slug": "wamai",
+            "display": "Wamai",
+            "color": "#00BFCA",
+            "ctu": "nighthaven",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "medium",
+            "playstyles": [
+                "defender-utility-denier",
+                "defender-trapper"
+            ]
+        },
+        "clash": {
+            "slug": "clash",
+            "display": "Clash",
+            "color": "#708090",
+            "ctu": "gsutr",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "high",
+            "playstyles": [
+                "defender-intel-provider",
+                "defender-debuffer"
+            ]
+        },
+        "aruni": {
+            "slug": "aruni",
+            "display": "Aruni",
+            "color": "#D14007",
+            "ctu": "nighthaven",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "medium",
+            "playstyles": [
+                "defender-entry-denier",
+                "defender-utility-denier"
+            ]
+        },
+        "rauora": {
+            "slug": "rauora",
+            "display": "Rauora",
+            "color": "#FF6D20",
+            "ctu": "nzsas",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-supporter",
+                "attacker-roam-clearer"
+            ]
+        },
+        "rook": {
+            "slug": "rook",
+            "display": "Rook",
+            "color": "#315978",
+            "ctu": "gign",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "low",
+            "playstyles": [
+                "defender-supporter"
+            ]
+        },
+        "melusi": {
+            "slug": "melusi",
+            "display": "Melusi",
+            "color": "#2B7F90",
+            "ctu": "itf",
+            "side": "defender",
+            "position": "defender-roamer",
+            "difficulty": "low",
+            "playstyles": [
+                "defender-intel-provider",
+                "defender-debuffer"
+            ]
+        },
+        "jager": {
+            "slug": "jager",
+            "display": "J\u00e4ger",
+            "color": "#FBBB3F",
+            "ctu": "gsg-9",
+            "side": "defender",
+            "position": "defender-roamer",
+            "difficulty": "medium",
+            "playstyles": [
+                "defender-utility-denier",
+                "defender-supporter"
+            ]
+        },
+        "thorn": {
+            "slug": "thorn",
+            "display": "Thorn",
+            "color": "#577524",
+            "ctu": "eru",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "low",
+            "playstyles": [
+                "defender-entry-denier",
+                "defender-trapper"
+            ]
+        },
+        "pulse": {
+            "slug": "pulse",
+            "display": "Pulse",
+            "color": "#D75B2A",
+            "ctu": "fbi",
+            "side": "defender",
+            "position": "defender-roamer",
+            "difficulty": "high",
+            "playstyles": [
+                "defender-intel-provider",
+                "defender-supporter"
+            ]
+        },
+        "thatcher": {
+            "slug": "thatcher",
+            "display": "Thatcher",
+            "color": "#88666F",
+            "ctu": "sas",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-utility-clearer",
+                "attacker-supporter"
+            ]
+        },
+        "smoke": {
+            "slug": "smoke",
+            "display": "Smoke",
+            "color": "#88666F",
+            "ctu": "sas",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "medium",
+            "playstyles": [
+                "defender-entry-denier",
+                "defender-trapper"
+            ]
+        },
+        "warden": {
+            "slug": "warden",
+            "display": "Warden",
+            "color": "#25387D",
+            "ctu": "secret-service",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "medium",
+            "playstyles": [
+                "defender-utility-denier",
+                "defender-intel-provider"
+            ]
+        },
+        "azami": {
+            "slug": "azami",
+            "display": "Azami",
+            "color": "#3C63AD",
+            "ctu": "unaffiliated",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "high",
+            "playstyles": [
+                "defender-entry-denier",
+                "defender-supporter"
+            ]
+        },
+        "lion": {
+            "slug": "lion",
+            "display": "Lion",
+            "color": "#FEAD33",
+            "ctu": "cbrn",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "low",
+            "playstyles": [
+                "attacker-intel-provider",
+                "attacker-roam-clearer"
+            ]
+        },
+        "flores": {
+            "slug": "flores",
+            "display": "Flores",
+            "color": "#860C04",
+            "ctu": "unaffiliated",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-utility-clearer",
+                "attacker-intel-provider"
+            ]
+        },
+        "jackal": {
+            "slug": "jackal",
+            "display": "Jackal",
+            "color": "#673081",
+            "ctu": "geo",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "high",
+            "playstyles": [
+                "attacker-intel-provider",
+                "attacker-roam-clearer"
+            ]
+        },
+        "echo": {
+            "slug": "echo",
+            "display": "Echo",
+            "color": "#942838",
+            "ctu": "sat",
+            "side": "defender",
+            "position": "defender-anchor",
+            "difficulty": "high",
+            "playstyles": [
+                "defender-intel-provider",
+                "defender-debuffer"
+            ]
+        },
+        "twitch": {
+            "slug": "twitch",
+            "display": "Twitch",
+            "color": "#315978",
+            "ctu": "gign",
+            "side": "attacker",
+            "position": "attacker-flank",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-utility-clearer",
+                "attacker-intel-provider"
+            ]
+        },
+        "ela": {
+            "slug": "ela",
+            "display": "Ela",
+            "color": "#419291",
+            "ctu": "grom",
+            "side": "defender",
+            "position": "defender-roamer",
+            "difficulty": "low",
+            "playstyles": [
+                "defender-debuffer",
+                "defender-trapper"
+            ]
+        },
+        "ying": {
+            "slug": "ying",
+            "display": "Ying",
+            "color": "#AA4825",
+            "ctu": "sdu",
+            "side": "attacker",
+            "position": "attacker-core",
+            "difficulty": "medium",
+            "playstyles": [
+                "attacker-roam-clearer",
+                "attacker-entry-fragger"
+            ]
+        }
+    },
+    "datacenter_families": {
+        "us-south-central": {
+            "slug": "us-south-central",
+            "display": "US South Central"
+        },
+        "eu-north": {
+            "slug": "eu-north",
+            "display": "Europe North"
+        },
+        "eu-central": {
+            "slug": "eu-central",
+            "display": "Europe Central"
+        },
+        "south-america": {
+            "slug": "south-america",
+            "display": "South America"
+        },
+        "africa": {
+            "slug": "africa",
+            "display": "Africa"
+        },
+        "asia-east": {
+            "slug": "asia-east",
+            "display": "Asia East"
+        },
+        "us-east": {
+            "slug": "us-east",
+            "display": "US East"
+        },
+        "asia-northeast": {
+            "slug": "asia-northeast",
+            "display": "Asia Northeast"
+        },
+        "asia-southeast": {
+            "slug": "asia-southeast",
+            "display": "Asia Southeast"
+        },
+        "australia": {
+            "slug": "australia",
+            "display": "Australia"
+        },
+        "us-central": {
+            "slug": "us-central",
+            "display": "US Central"
+        },
+        "canada": {
+            "slug": "canada",
+            "display": "Canada"
+        },
+        "middle-east": {
+            "slug": "middle-east",
+            "display": "Middle East"
+        },
+        "eu-south": {
+            "slug": "eu-south",
+            "display": "Europe South"
+        },
+        "eu-west": {
+            "slug": "eu-west",
+            "display": "Europe West"
+        },
+        "private": {
+            "slug": "private",
+            "display": "Private"
+        },
+        "us-west": {
+            "slug": "us-west",
+            "display": "US West"
+        }
+    },
+    "datacenters": {
+        "west-europe": {
+            "slug": "west-europe",
+            "display": "West Europe",
+            "family": "eu-west"
+        },
+        "south-africa-north": {
+            "slug": "south-africa-north",
+            "display": "South Africa North",
+            "family": "africa"
+        },
+        "eu-west-2": {
+            "slug": "eu-west-2",
+            "display": "eu-west-2",
+            "family": "eu-west"
+        },
+        "ap-east-1": {
+            "slug": "ap-east-1",
+            "display": "ap-east-1",
+            "family": "asia-east"
+        },
+        "east-us": {
+            "slug": "east-us",
+            "display": "East US",
+            "family": "us-east"
+        },
+        "private": {
+            "slug": "private",
+            "display": "Private",
+            "family": "private"
+        },
+        "east-asia": {
+            "slug": "east-asia",
+            "display": "East Asia",
+            "family": "asia-east"
+        },
+        "af-south-1": {
+            "slug": "af-south-1",
+            "display": "af-south-1",
+            "family": "africa"
+        },
+        "westus2": {
+            "slug": "westus2",
+            "display": "westus2",
+            "family": "us-west"
+        },
+        "playfab-eastus2": {
+            "slug": "playfab-eastus2",
+            "display": "playfab/eastus2"
+        },
+        "eu-central-1": {
+            "slug": "eu-central-1",
+            "display": "eu-central-1",
+            "family": "eu-central"
+        },
+        "us-west-2": {
+            "slug": "us-west-2",
+            "display": "us-west-2",
+            "family": "us-west"
+        },
+        "ap-southeast-2": {
+            "slug": "ap-southeast-2",
+            "display": "ap-southeast-2",
+            "family": "australia"
+        },
+        "central-us": {
+            "slug": "central-us",
+            "display": "Central US",
+            "family": "us-central"
+        },
+        "south-east-asia": {
+            "slug": "south-east-asia",
+            "display": "South East Asia",
+            "family": "asia-southeast"
+        },
+        "sa-east-1": {
+            "slug": "sa-east-1",
+            "display": "sa-east-1",
+            "family": "south-america"
+        },
+        "ap-northeast-2": {
+            "slug": "ap-northeast-2",
+            "display": "ap-northeast-2",
+            "family": "asia-northeast"
+        },
+        "japan-east": {
+            "slug": "japan-east",
+            "display": "Japan East",
+            "family": "asia-northeast"
+        },
+        "west-us": {
+            "slug": "west-us",
+            "display": "West US",
+            "family": "us-west"
+        },
+        "us-east-1": {
+            "slug": "us-east-1",
+            "display": "us-east-1",
+            "family": "us-east"
+        },
+        "eu-west-1": {
+            "slug": "eu-west-1",
+            "display": "eu-west-1",
+            "family": "eu-west"
+        },
+        "us-east-2": {
+            "slug": "us-east-2",
+            "display": "us-east-2",
+            "family": "us-east"
+        },
+        "south-central-us": {
+            "slug": "south-central-us",
+            "display": "South Central US",
+            "family": "us-south-central"
+        },
+        "ap-southeast-1": {
+            "slug": "ap-southeast-1",
+            "display": "ap-southeast-1",
+            "family": "asia-southeast"
+        },
+        "north-europe": {
+            "slug": "north-europe",
+            "display": "North Europe",
+            "family": "eu-north"
+        },
+        "eu-south-1": {
+            "slug": "eu-south-1",
+            "display": "eu-south-1",
+            "family": "eu-south"
+        },
+        "gamelift-ca-central-1": {
+            "slug": "gamelift-ca-central-1",
+            "display": "gamelift/ca-central-1",
+            "family": "canada"
+        },
+        "gamelift-ap-south-1": {
+            "slug": "gamelift-ap-south-1",
+            "display": "gamelift/ap-south-1"
+        },
+        "me-south-1": {
+            "slug": "me-south-1",
+            "display": "me-south-1",
+            "family": "middle-east"
+        },
+        "uae-north": {
+            "slug": "uae-north",
+            "display": "UAE North",
+            "family": "middle-east"
+        },
+        "brazil-south": {
+            "slug": "brazil-south",
+            "display": "Brazil South",
+            "family": "south-america"
+        },
+        "ap-northeast-1": {
+            "slug": "ap-northeast-1",
+            "display": "ap-northeast-1",
+            "family": "asia-northeast"
+        },
+        "eu-north-1": {
+            "slug": "eu-north-1",
+            "display": "eu-north-1",
+            "family": "eu-north"
+        },
+        "us-west-1": {
+            "slug": "us-west-1",
+            "display": "us-west-1",
+            "family": "us-west"
+        },
+        "eu-west-3": {
+            "slug": "eu-west-3",
+            "display": "eu-west-3",
+            "family": "eu-west"
+        },
+        "australia-east": {
+            "slug": "australia-east",
+            "display": "Australia East",
+            "family": "australia"
+        }
+    },
+    "platform_families": {
+        "console": {
+            "slug": "console",
+            "display": "Console",
+            "icon": "mdi:controller"
+        },
+        "pc": {
+            "slug": "pc",
+            "display": "PC",
+            "icon": "mdi:microsoft-windows"
+        }
+    },
+    "platforms": {
+        "pc": {
+            "slug": "pc",
+            "display": "PC",
+            "family": "pc",
+            "icon": "mdi:microsoft-windows"
+        },
+        "xbox": {
+            "slug": "xbox",
+            "display": "Xbox",
+            "family": "console",
+            "icon": "mdi:microsoft-xbox"
+        },
+        "playstation": {
+            "slug": "playstation",
+            "display": "Playstation",
+            "family": "console",
+            "icon": "mdi:sony-playstation"
+        }
+    },
+    "regions": {
+        "oce": {
+            "slug": "oce",
+            "display": "Oceania"
+        },
+        "apac": {
+            "slug": "apac",
+            "display": "Asia-Pacific"
+        },
+        "na": {
+            "slug": "na",
+            "display": "North America"
+        },
+        "eumena": {
+            "slug": "eumena",
+            "display": "Europe, Middle East and Africa"
+        },
+        "latam": {
+            "slug": "latam",
+            "display": "Latin America"
+        }
+    },
+    "playlists": {
+        "event": {
+            "slug": "event",
+            "display": "Event",
+            "is_filterable": true,
+            "priority": 8,
+            "leaderboard_stats": [],
+            "event": true
+        },
+        "ranked-solo": {
+            "slug": "ranked-solo",
+            "display": "Ranked Solo/Duo",
+            "is_filterable": true,
+            "priority": 2,
+            "leaderboard": {
+                "board": "ranked_solo",
+                "stats": [
+                    "rp",
+                    "wins",
+                    "losses",
+                    "abandons",
+                    "kills",
+                    "deaths"
+                ],
+                "by_region": false
+            },
+            "leaderboard_stats": [],
+            "event": false,
+            "leaderboard_season": "vital-signal"
+        },
+        "training": {
+            "slug": "training",
+            "display": "Training",
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "event": false
+        },
+        "pve-coop-matchmaking-bots-game": {
+            "slug": "pve-coop-matchmaking-bots-game",
+            "display": "PVE_COOP_Matchmaking_Bots_Game",
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "event": false
+        },
+        "siege-cup": {
+            "slug": "siege-cup",
+            "display": "Siege Cup",
+            "is_filterable": true,
+            "priority": 4,
+            "leaderboard_stats": [
+                "wr",
+                "wins",
+                "losses",
+                "abandons",
+                "kd",
+                "kills",
+                "deaths",
+                "hs"
+            ],
+            "event": false,
+            "leaderboard_season": "vital-signal"
+        },
+        "unranked": {
+            "slug": "unranked",
+            "display": "Unranked",
+            "is_filterable": true,
+            "priority": 5,
+            "leaderboard_stats": [
+                "wr",
+                "wins",
+                "losses",
+                "abandons",
+                "kd",
+                "kills",
+                "deaths",
+                "hs"
+            ],
+            "event": false,
+            "leaderboard_season": "vital-signal"
+        },
+        "custom": {
+            "slug": "custom",
+            "display": "Custom",
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "event": false
+        },
+        "quick-match": {
+            "slug": "quick-match",
+            "display": "Quick Match",
+            "is_filterable": true,
+            "priority": 6,
+            "leaderboard_stats": [
+                "wr",
+                "wins",
+                "losses",
+                "abandons",
+                "kd",
+                "kills",
+                "deaths",
+                "hs"
+            ],
+            "event": false,
+            "leaderboard_season": "vital-signal"
+        },
+        "dual-front": {
+            "slug": "dual-front",
+            "display": "Dual Front",
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "event": false
+        },
+        "map-run": {
+            "slug": "map-run",
+            "display": "Map Run",
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "event": false
+        },
+        "pve-casual-party-game": {
+            "slug": "pve-casual-party-game",
+            "display": "PVE_Casual_Party_Game",
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "event": false
+        },
+        "ranked": {
+            "slug": "ranked",
+            "display": "Ranked",
+            "is_filterable": true,
+            "priority": 1,
+            "leaderboard": {
+                "board": "ranked",
+                "stats": [
+                    "rp",
+                    "wins",
+                    "losses",
+                    "abandons",
+                    "kills",
+                    "deaths"
+                ],
+                "by_region": false
+            },
+            "leaderboard_stats": [],
+            "event": false,
+            "leaderboard_season": "vital-signal"
+        },
+        "1v1": {
+            "slug": "1v1",
+            "display": "1v1",
+            "is_filterable": true,
+            "priority": 10,
+            "leaderboard_stats": [],
+            "event": true
+        },
+        "pve-casual-game": {
+            "slug": "pve-casual-game",
+            "display": "PVE_Casual_Game",
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "event": false
+        },
+        "3v3": {
+            "slug": "3v3",
+            "display": "3v3",
+            "is_filterable": true,
+            "priority": 9,
+            "leaderboard_stats": [
+                "wr",
+                "wins",
+                "losses",
+                "abandons",
+                "kd",
+                "kills",
+                "deaths",
+                "hs"
+            ],
+            "event": true,
+            "leaderboard_season": "vital-signal"
+        },
+        "arcade": {
+            "slug": "arcade",
+            "display": "Arcade",
+            "is_filterable": true,
+            "priority": 7,
+            "leaderboard_stats": [
+                "wr",
+                "wins",
+                "losses",
+                "abandons",
+                "kd",
+                "kills",
+                "deaths",
+                "hs"
+            ],
+            "event": false,
+            "leaderboard_season": "vital-signal"
+        },
+        "permafrost": {
+            "slug": "permafrost",
+            "display": "Permafrost",
+            "is_filterable": true,
+            "priority": 11,
+            "leaderboard_stats": [],
+            "event": false
+        },
+        "legend-division": {
+            "slug": "legend-division",
+            "display": "Legend Division",
+            "is_filterable": true,
+            "priority": 3,
+            "leaderboard": {
+                "board": "top_of_the_ladder",
+                "stats": [
+                    "position",
+                    "rp"
+                ],
+                "by_region": true
+            },
+            "leaderboard_stats": [],
+            "event": false,
+            "leaderboard_season": "vital-signal"
+        }
+    },
+    "modes": {
+        "68e2ec53a496962cde2414ba_3-vs-3-secure-area": {
+            "slug": "68e2ec53a496962cde2414ba_3-vs-3-secure-area",
+            "display": "3 vs 3 Secure Area",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "698156c47916a31dbc8098fb_3-vs-3-secure-area": {
+            "slug": "698156c47916a31dbc8098fb_3-vs-3-secure-area",
+            "display": "3 vs 3 Secure Area",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "3v3"
+        },
+        "siege-cup-bomb": {
+            "slug": "siege-cup-bomb",
+            "display": "Bomb",
+            "is_round_based": true,
+            "is_team_based": true,
+            "rounds_per_half": 3,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "siege-cup"
+        },
+        "hide-and-seek": {
+            "slug": "hide-and-seek",
+            "display": "Hide and Seek",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "event"
+        },
+        "arcade-weapon-roulette": {
+            "slug": "arcade-weapon-roulette",
+            "display": "Weapon Roulette",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "arcade"
+        },
+        "legend-division-bomb": {
+            "slug": "legend-division-bomb",
+            "display": "Bomb",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [
+                "wr",
+                "wins",
+                "losses",
+                "abandons",
+                "kd",
+                "kills",
+                "deaths",
+                "hs"
+            ],
+            "playlist": "legend-division"
+        },
+        "1v1-bomb": {
+            "slug": "1v1-bomb",
+            "display": "Bomb",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [
+                "wr",
+                "wins",
+                "losses",
+                "abandons",
+                "kd",
+                "kills",
+                "deaths",
+                "hs"
+            ],
+            "playlist": "1v1"
+        },
+        "team-deathmatch": {
+            "slug": "team-deathmatch",
+            "display": "TDM",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "arcade"
+        },
+        "custom-bomb": {
+            "slug": "custom-bomb",
+            "display": "Bomb",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "free-for-all": {
+            "slug": "free-for-all",
+            "display": "Free for All",
+            "is_round_based": false,
+            "is_team_based": false,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "arcade"
+        },
+        "6a1ef3288716c3b960afeef7_bomb": {
+            "slug": "6a1ef3288716c3b960afeef7_bomb",
+            "display": "Bomb",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "pve-casual-party-game"
+        },
+        "quick-match-secure-area": {
+            "slug": "quick-match-secure-area",
+            "display": "Secure Area",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "quick-match"
+        },
+        "custom-hostage": {
+            "slug": "custom-hostage",
+            "display": "Hostage",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "clear-house": {
+            "slug": "clear-house",
+            "display": "Clear House",
+            "is_round_based": false,
+            "is_team_based": false,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "map-run"
+        },
+        "custom_3v3": {
+            "slug": "custom_3v3",
+            "display": "3v3",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "pve-coop-matchmaking-bots-game-versus-ai": {
+            "slug": "pve-coop-matchmaking-bots-game-versus-ai",
+            "display": "Versus Ai",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "pve-coop-matchmaking-bots-game"
+        },
+        "68f8e5cc41fa8bacff5f26f5_drone-race-mania": {
+            "slug": "68f8e5cc41fa8bacff5f26f5_drone-race-mania",
+            "display": "Drone Race Mania",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "event"
+        },
+        "dual-front": {
+            "slug": "dual-front",
+            "display": "Dual Front",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "dual-front"
+        },
+        "custom-secure-area": {
+            "slug": "custom-secure-area",
+            "display": "Secure Area",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "custom-dual-front": {
+            "slug": "custom-dual-front",
+            "display": "Dual Front",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "ranked-solo-bomb": {
+            "slug": "ranked-solo-bomb",
+            "display": "Bomb",
+            "is_round_based": true,
+            "is_team_based": true,
+            "rounds_per_half": 3,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "ranked-solo"
+        },
+        "68e2ec53a496962cde2414ba_knife-confirmed": {
+            "slug": "68e2ec53a496962cde2414ba_knife-confirmed",
+            "display": "Knife Confirmed",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "custom-tdm-prototyping": {
+            "slug": "custom-tdm-prototyping",
+            "display": "TDM",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "event-rengoku": {
+            "slug": "event-rengoku",
+            "display": "Rengoku",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "event"
+        },
+        "custom-golden-gun": {
+            "slug": "custom-golden-gun",
+            "display": "Golden Gun",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "68e2ec53a496962cde2414ba_hack-extract": {
+            "slug": "68e2ec53a496962cde2414ba_hack-extract",
+            "display": "Hack & Extract",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "event-mute-protocol-flesh-and-metal": {
+            "slug": "event-mute-protocol-flesh-and-metal",
+            "display": "m.u.t.e. Protocol: Flesh and Metal",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "event"
+        },
+        "6a1ef3320c1c2d0a548c1821_bomb": {
+            "slug": "6a1ef3320c1c2d0a548c1821_bomb",
+            "display": "Bomb",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "pve-casual-game"
+        },
+        "3v3": {
+            "slug": "3v3",
+            "display": "3v3",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "3v3"
+        },
+        "arcade-golden-gun": {
+            "slug": "arcade-golden-gun",
+            "display": "Golden Gun",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "arcade"
+        },
+        "68e2ec53a496962cde2414ba_drone-race-mania": {
+            "slug": "68e2ec53a496962cde2414ba_drone-race-mania",
+            "display": "Drone Race Mania",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "target-drill": {
+            "slug": "target-drill",
+            "display": "Target Drill",
+            "is_round_based": false,
+            "is_team_based": false,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "map-run"
+        },
+        "custom-rengoku": {
+            "slug": "custom-rengoku",
+            "display": "Rengoku",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "6970ec1564260336ee16a6b4_hack-extract": {
+            "slug": "6970ec1564260336ee16a6b4_hack-extract",
+            "display": "Hack & Extract",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "permafrost"
+        },
+        "68e2ec53a496962cde2414ba_gungame": {
+            "slug": "68e2ec53a496962cde2414ba_gungame",
+            "display": "!!Gungame",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "unranked-bomb": {
+            "slug": "unranked-bomb",
+            "display": "Bomb",
+            "is_round_based": true,
+            "is_team_based": true,
+            "rounds_per_half": 3,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "unranked"
+        },
+        "quick-match-bomb": {
+            "slug": "quick-match-bomb",
+            "display": "Bomb",
+            "is_round_based": true,
+            "is_team_based": true,
+            "rounds_per_half": 2,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "quick-match"
+        },
+        "custom-free-for-all": {
+            "slug": "custom-free-for-all",
+            "display": "Free for All",
+            "is_round_based": false,
+            "is_team_based": false,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "68f8e5cc41fa8bacff5f26f5_bop-the-teddy": {
+            "slug": "68f8e5cc41fa8bacff5f26f5_bop-the-teddy",
+            "display": "Bop the Teddy",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "event"
+        },
+        "free-for-all-permafrost": {
+            "slug": "free-for-all-permafrost",
+            "display": "Permafrost",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "permafrost"
+        },
+        "68f8e5cc41fa8bacff5f26f5_bomb": {
+            "slug": "68f8e5cc41fa8bacff5f26f5_bomb",
+            "display": "Bomb",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "event"
+        },
+        "ranked-bomb": {
+            "slug": "ranked-bomb",
+            "display": "Bomb",
+            "is_round_based": true,
+            "is_team_based": true,
+            "rounds_per_half": 3,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "ranked"
+        },
+        "68e2ec53a496962cde2414ba_invalid-gamemode-name": {
+            "slug": "68e2ec53a496962cde2414ba_invalid-gamemode-name",
+            "display": "Invalid Gamemode Name",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "custom-mute-protocol-flesh-and-metal": {
+            "slug": "custom-mute-protocol-flesh-and-metal",
+            "display": "m.u.t.e. Protocol: Flesh and Metal",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "versus-ai": {
+            "slug": "versus-ai",
+            "display": "Versus AI",
+            "is_round_based": true,
+            "is_team_based": true,
+            "rounds_per_half": 2,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "training"
+        },
+        "quick-match-hostage": {
+            "slug": "quick-match-hostage",
+            "display": "Hostage",
+            "is_round_based": true,
+            "is_team_based": true,
+            "rounds_per_half": 2,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "quick-match"
+        },
+        "custom-weapon-roulette": {
+            "slug": "custom-weapon-roulette",
+            "display": "Weapon Roulette",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "custom-hide-and-seek": {
+            "slug": "custom-hide-and-seek",
+            "display": "Hide and Seek",
+            "is_round_based": true,
+            "is_team_based": true,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "68f8e5cc41fa8bacff5f26f5_knife-confirmed": {
+            "slug": "68f8e5cc41fa8bacff5f26f5_knife-confirmed",
+            "display": "Knife Confirmed",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "event"
+        },
+        "68e2ec53a496962cde2414ba_bop-the-teddy": {
+            "slug": "68e2ec53a496962cde2414ba_bop-the-teddy",
+            "display": "Bop the Teddy",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": true,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        },
+        "landmark-drill": {
+            "slug": "landmark-drill",
+            "display": "Landmark Drill",
+            "is_round_based": false,
+            "is_team_based": false,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "map-run"
+        },
+        "custom-team-deathmatch": {
+            "slug": "custom-team-deathmatch",
+            "display": "TDM",
+            "is_round_based": false,
+            "is_team_based": true,
+            "is_filterable": false,
+            "leaderboard_stats": [],
+            "playlist": "custom"
+        }
+    },
+    "maps": {
+        "unknown": {
+            "slug": "unknown",
+            "display": "<Unknown>",
+            "is_filterable": false
+        },
+        "air-cute-one": {
+            "slug": "air-cute-one",
+            "display": "Air Cute One",
+            "is_filterable": true
+        },
+        "stadium-bravo": {
+            "slug": "stadium-bravo",
+            "display": "Stadium Bravo",
+            "is_filterable": true
+        },
+        "oregon": {
+            "slug": "oregon",
+            "display": "Oregon",
+            "is_filterable": true
+        },
+        "villa": {
+            "slug": "villa",
+            "display": "Villa",
+            "is_filterable": true
+        },
+        "tower": {
+            "slug": "tower",
+            "display": "Tower",
+            "is_filterable": true
+        },
+        "stadium-2020": {
+            "slug": "stadium-2020",
+            "display": "Stadium 2020",
+            "is_filterable": true
+        },
+        "nighthaven-labs": {
+            "slug": "nighthaven-labs",
+            "display": "Nighthaven Labs",
+            "is_filterable": true
+        },
+        "kanal": {
+            "slug": "kanal",
+            "display": "Kanal",
+            "is_filterable": true
+        },
+        "shinden": {
+            "slug": "shinden",
+            "display": "Shinden",
+            "is_filterable": true
+        },
+        "theme-park": {
+            "slug": "theme-park",
+            "display": "Theme Park",
+            "is_filterable": true
+        },
+        "district": {
+            "slug": "district",
+            "display": "District",
+            "is_filterable": true
+        },
+        "presidential-plane": {
+            "slug": "presidential-plane",
+            "display": "Presidential Plane",
+            "is_filterable": true
+        },
+        "house": {
+            "slug": "house",
+            "display": "House",
+            "is_filterable": true
+        },
+        "favela": {
+            "slug": "favela",
+            "display": "Favela",
+            "is_filterable": true
+        },
+        "fort-truth": {
+            "slug": "fort-truth",
+            "display": "Fort Truth",
+            "is_filterable": true
+        },
+        "fortress": {
+            "slug": "fortress",
+            "display": "Fortress",
+            "is_filterable": true
+        },
+        "bartlett-u": {
+            "slug": "bartlett-u",
+            "display": "Bartlett U.",
+            "is_filterable": true
+        },
+        "lair": {
+            "slug": "lair",
+            "display": "Lair",
+            "is_filterable": true
+        },
+        "doktors-lab": {
+            "slug": "doktors-lab",
+            "display": "Doktor's Lab",
+            "is_filterable": true
+        },
+        "outback": {
+            "slug": "outback",
+            "display": "Outback",
+            "is_filterable": true
+        },
+        "consulate": {
+            "slug": "consulate",
+            "display": "Consulate",
+            "is_filterable": true
+        },
+        "mute-comm-tower": {
+            "slug": "mute-comm-tower",
+            "display": "M.U.T.E. Comm Tower",
+            "is_filterable": true
+        },
+        "border": {
+            "slug": "border",
+            "display": "Border",
+            "is_filterable": true
+        },
+        "arctic-workshop": {
+            "slug": "arctic-workshop",
+            "display": "Arctic Workshop",
+            "is_filterable": true
+        },
+        "calypso-casino": {
+            "slug": "calypso-casino",
+            "display": "Calypso Casino",
+            "is_filterable": true
+        },
+        "dustbowl": {
+            "slug": "dustbowl",
+            "display": "Dustbowl",
+            "is_filterable": true
+        },
+        "doktors-castle": {
+            "slug": "doktors-castle",
+            "display": "Doktor's Castle",
+            "is_filterable": true
+        },
+        "kafe-dostoyevsky": {
+            "slug": "kafe-dostoyevsky",
+            "display": "Kafe Dostoyevsky",
+            "is_filterable": true
+        },
+        "glacial-facility": {
+            "slug": "glacial-facility",
+            "display": "Glacial Facility",
+            "is_filterable": true
+        },
+        "coastline": {
+            "slug": "coastline",
+            "display": "Coastline",
+            "is_filterable": true
+        },
+        "club-house": {
+            "slug": "club-house",
+            "display": "Club House",
+            "is_filterable": true
+        },
+        "chalet": {
+            "slug": "chalet",
+            "display": "Chalet",
+            "is_filterable": true
+        },
+        "close-quarter": {
+            "slug": "close-quarter",
+            "display": "Close Quarter",
+            "is_filterable": true
+        },
+        "stadium-alpha": {
+            "slug": "stadium-alpha",
+            "display": "Stadium Alpha",
+            "is_filterable": true
+        },
+        "emerald-plains": {
+            "slug": "emerald-plains",
+            "display": "Emerald Plains",
+            "is_filterable": true
+        },
+        "magus-tower": {
+            "slug": "magus-tower",
+            "display": "Magus Tower",
+            "is_filterable": true
+        },
+        "yacht": {
+            "slug": "yacht",
+            "display": "Yacht",
+            "is_filterable": true
+        },
+        "bank": {
+            "slug": "bank",
+            "display": "Bank",
+            "is_filterable": true
+        },
+        "skyscraper": {
+            "slug": "skyscraper",
+            "display": "Skyscraper",
+            "is_filterable": true
+        }
+    },
+    "end_game_reasons": {
+        "quit-game": {
+            "slug": "quit-game",
+            "display": "QuitGame"
+        },
+        "finished": {
+            "slug": "finished",
+            "display": "Finished"
+        },
+        "canceled": {
+            "slug": "canceled",
+            "display": "Cancelled"
+        },
+        "no-enemies": {
+            "slug": "no-enemies",
+            "display": "No Enemies"
+        },
+        "invalid": {
+            "slug": "invalid",
+            "display": "Invalid"
+        }
+    },
+    "round_end_reasons": {
+        "bomb-exploded": {
+            "slug": "bomb-exploded",
+            "display": "Bomb Exploded",
+            "icon": "game-icons:mine-explosion"
+        },
+        "objective-protected": {
+            "slug": "objective-protected",
+            "display": "Objective Protected",
+            "icon": "ph:shield-fill"
+        },
+        "ffa-everyone-surrendered": {
+            "slug": "ffa-everyone-surrendered",
+            "display": "FFA Everyone Surrendered",
+            "icon": "mdi:flag"
+        },
+        "all-teams-dead": {
+            "slug": "all-teams-dead",
+            "display": "All Teams Dead",
+            "icon": "mdi:skull-fill"
+        },
+        "ffa-kill-limit-reached": {
+            "slug": "ffa-kill-limit-reached",
+            "display": "FFA Kill Limit Reached",
+            "icon": "ph:clock-clockwise-bold"
+        },
+        "hostage-extracted": {
+            "slug": "hostage-extracted",
+            "display": "Hostage Extracted"
+        },
+        "warmup-time-limit-reached": {
+            "slug": "warmup-time-limit-reached",
+            "display": "Warmup Time Limit Reached",
+            "icon": "ph:clock-clockwise-bold"
+        },
+        "fury-defeat": {
+            "slug": "fury-defeat",
+            "display": "Fury Defeat"
+        },
+        "unknown": {
+            "slug": "unknown",
+            "display": "Unknown"
+        },
+        "defenders-eliminated-defuser-planted": {
+            "slug": "defenders-eliminated-defuser-planted",
+            "display": "Defenders Eliminated",
+            "icon": "ph:skull-fill"
+        },
+        "bomb-deactivated-one-bomb": {
+            "slug": "bomb-deactivated-one-bomb",
+            "display": "Bomb Deactivated",
+            "icon": "mdi:briefcase"
+        },
+        "attackers-killed-hostage": {
+            "slug": "attackers-killed-hostage",
+            "display": "Attackers Killed Hostage",
+            "icon": "ph:person-fill"
+        },
+        "time-expired": {
+            "slug": "time-expired",
+            "display": "Time Expired",
+            "icon": "ph:clock-clockwise-bold"
+        },
+        "attackers-surrendered": {
+            "slug": "attackers-surrendered",
+            "display": "Attackers Surrendered",
+            "icon": "mdi:flag"
+        },
+        "objective-captured": {
+            "slug": "objective-captured",
+            "display": "Objective Captured"
+        },
+        "defenders-reached-objective": {
+            "slug": "defenders-reached-objective",
+            "display": "Defenders Reached Objective",
+            "icon": "ph:trophy-fill"
+        },
+        "defenders-surrendered": {
+            "slug": "defenders-surrendered",
+            "display": "Defenders Surrendered",
+            "icon": "mdi:flag"
+        },
+        "warmup-kill-limit-reached": {
+            "slug": "warmup-kill-limit-reached",
+            "display": "Warmup Kill Limit Reached",
+            "icon": "ph:clock-clockwise-bold"
+        },
+        "match-cancelled": {
+            "slug": "match-cancelled",
+            "display": "Match Cancelled",
+            "icon": "mdi:cancel"
+        },
+        "defenders-killed-hostage": {
+            "slug": "defenders-killed-hostage",
+            "display": "Defenders Killed Hostage",
+            "icon": "ph:person-fill"
+        },
+        "defuser-deactivated": {
+            "slug": "defuser-deactivated",
+            "display": "Defuser Deactivated",
+            "icon": "mdi:briefcase-off"
+        },
+        "invalid": {
+            "slug": "invalid",
+            "display": "Invalid"
+        },
+        "defenders-eliminated": {
+            "slug": "defenders-eliminated",
+            "display": "Defenders Eliminated",
+            "icon": "ph:skull-fill"
+        },
+        "attackers-reached-objective": {
+            "slug": "attackers-reached-objective",
+            "display": "Attackers Reached Objective",
+            "icon": "ph:trophy-fill"
+        },
+        "attackers-eliminated": {
+            "slug": "attackers-eliminated",
+            "display": "Attackers Eliminated",
+            "icon": "ph:skull-fill"
+        },
+        "fury-victory": {
+            "slug": "fury-victory",
+            "display": "Fury Victory"
+        }
+    },
+    "ban_reasons": {
+        "toxic-behavior": {
+            "slug": "toxic-behavior",
+            "display": "Toxic Behavior"
+        },
+        "cheating": {
+            "slug": "cheating",
+            "display": "Cheating"
+        },
+        "ddos": {
+            "slug": "ddos",
+            "display": "DDOS"
+        },
+        "tos-breach": {
+            "slug": "tos-breach",
+            "display": "ToS Breach"
+        },
+        "boosted": {
+            "slug": "boosted",
+            "display": "Boosted"
+        },
+        "botting": {
+            "slug": "botting",
+            "display": "Botting"
+        },
+        "battleye": {
+            "slug": "battleye",
+            "display": "BattlEye"
+        }
+    },
+    "external_ban_providers": {
+        "reputation": {
+            "slug": "reputation",
+            "display": "ReputationGG",
+            "site": "https://reputation.gg"
+        }
+    },
+    "external_ban_reasons": {
+        "toxic-behavior": {
+            "slug": "toxic-behavior",
+            "display": "Toxic Behavior"
+        },
+        "sabotage": {
+            "slug": "sabotage",
+            "display": "Sabotage"
+        },
+        "boosted": {
+            "slug": "boosted",
+            "display": "Boosted"
+        },
+        "homophobic": {
+            "slug": "homophobic",
+            "display": "Homophobic"
+        },
+        "cheating": {
+            "slug": "cheating",
+            "display": "Cheating"
+        },
+        "glitching": {
+            "slug": "glitching",
+            "display": "Glitching"
+        },
+        "racism": {
+            "slug": "racism",
+            "display": "Racism"
+        }
+    },
+    "profile_match_outcomes": {
+        "win": {
+            "slug": "win",
+            "display": "Win"
+        },
+        "loss": {
+            "slug": "loss",
+            "display": "Loss"
+        },
+        "surrender": {
+            "slug": "surrender",
+            "display": "Surrender"
+        },
+        "self-cancel": {
+            "slug": "self-cancel",
+            "display": "Self Cancel"
+        },
+        "forfeit": {
+            "slug": "forfeit",
+            "display": "Forfeit"
+        },
+        "abandon": {
+            "slug": "abandon",
+            "display": "Abandon"
+        },
+        "team-cancel": {
+            "slug": "team-cancel",
+            "display": "Team Cancel"
+        },
+        "draw": {
+            "slug": "draw",
+            "display": "Draw"
+        },
+        "enemy-cancel": {
+            "slug": "enemy-cancel",
+            "display": "Enemy Cancel"
+        }
+    },
+    "match_tags": {
+        "clutch_1v3": {
+            "slug": "clutch_1v3",
+            "display": "1v3 Clutch",
+            "description": "Won a round as the last player alive against three enemies",
+            "positive": true,
+            "priority": 4
+        },
+        "kills_4k": {
+            "slug": "kills_4k",
+            "display": "4K",
+            "description": "4 kills in one round",
+            "positive": true,
+            "priority": 7
+        },
+        "team_kill": {
+            "slug": "team_kill",
+            "display": "TK",
+            "description": "Killed a teammate",
+            "positive": false,
+            "priority": 11
+        },
+        "clutch_1v4": {
+            "slug": "clutch_1v4",
+            "display": "1v4 Clutch",
+            "description": "Won a round as the last player alive against four enemies",
+            "positive": true,
+            "priority": 3
+        },
+        "clutch_1v2_lost": {
+            "slug": "clutch_1v2_lost",
+            "display": "1v2 Lost",
+            "description": "Lost a round as the last player alive against two enemies",
+            "positive": false,
+            "priority": 13
+        },
+        "ace": {
+            "slug": "ace",
+            "display": "Ace",
+            "description": "All five enemies in one round",
+            "positive": true,
+            "priority": 2
+        },
+        "kills_3k": {
+            "slug": "kills_3k",
+            "display": "3K",
+            "description": "3 kills in one round",
+            "positive": true,
+            "priority": 9
+        },
+        "clutch_1v1": {
+            "slug": "clutch_1v1",
+            "display": "1v1 Clutch",
+            "description": "Won a round as the last player alive against one enemy",
+            "positive": true,
+            "priority": 8
+        },
+        "kills_2k": {
+            "slug": "kills_2k",
+            "display": "2K",
+            "description": "2 kills in one round",
+            "positive": true,
+            "priority": 14
+        },
+        "untouchable": {
+            "slug": "untouchable",
+            "display": "Untouchable",
+            "description": "Didn't die all match",
+            "positive": true,
+            "priority": 5
+        },
+        "clutch_1v2": {
+            "slug": "clutch_1v2",
+            "display": "1v2 Clutch",
+            "description": "Won a round as the last player alive against two enemies",
+            "positive": true,
+            "priority": 6
+        },
+        "clutch_1v5": {
+            "slug": "clutch_1v5",
+            "display": "1v5 Clutch",
+            "description": "Won a round as the last player alive against five enemies",
+            "positive": true,
+            "priority": 1
+        },
+        "clutch_1v1_lost": {
+            "slug": "clutch_1v1_lost",
+            "display": "1v1 Lost",
+            "description": "Lost a round as the last player alive against one enemy",
+            "positive": false,
+            "priority": 12
+        },
+        "victim": {
+            "slug": "victim",
+            "display": "Victim",
+            "description": "Died every round",
+            "positive": false,
+            "priority": 10
+        }
+    }
+}
