@@ -68,7 +68,7 @@ async def fetch(path):
         if r.status_code == 403:
             raise LookupErrorMessage('API access denied. This profile may need to be added to the application test profiles.')
         if r.status_code == 404:
-            raise LookupErrorMessage('Profile or match history not found. Check the current PC username and try again later.')
+            raise LookupErrorMessage('Profile or match history not found. Check the current username and platform and try again later.')
         if r.status_code != 200:
             raise LookupErrorMessage(f'Stats.cc returned HTTP {r.status_code}.')
         try:
@@ -80,13 +80,24 @@ async def fetch(path):
         cache[path] = (time.monotonic(),data)
         return data
 
-async def profile_for(username):
+PLATFORMS = {'pc': 'PC', 'xbox': 'Xbox', 'playstation': 'PlayStation'}
+PLATFORM_CHOICES = [app_commands.Choice(name=v, value=k) for k,v in PLATFORMS.items()]
+POOL_CHOICES = [app_commands.Choice(name='PC', value='pc'), app_commands.Choice(name='Console', value='console')]
+
+def pool(platform):
+    return 'pc' if platform == 'pc' else 'console'
+
+async def profile_for(username, platform='pc'):
     username = username.strip()
     if not username or len(username)>100:
         raise LookupErrorMessage('Enter a valid Ubisoft username.')
-    p = await fetch('/profiles/pc/'+quote(username.casefold(),safe=''))
+    if platform not in PLATFORMS:
+        raise LookupErrorMessage('Unsupported platform.')
+    p = await fetch('/profiles/'+platform+'/'+quote(username.casefold(),safe=''))
     if not isinstance(p,dict) or not p.get('id'):
         raise LookupErrorMessage('Unexpected profile response.')
+    if p.get('platform') != platform:
+        raise LookupErrorMessage('Stats.cc returned a different platform profile. Check the selected platform.')
     return p
 
 DB = Path(__file__).resolve().parent / 'matches.db'
@@ -167,7 +178,7 @@ def styled_stats(raw, profile):
               'diamond':0x8B9CFF, 'champion':0xD64B83}
     color = next((v for k,v in colors.items() if k in current.lower()), 0x5865F2)
     e = discord.Embed(title=profile.get('username','Player'),
-        description=f"**{raw['title']}**\n## {current}\nPeak: {fields.get('Peak rank','N/A')}", color=color)
+        description=f"**{PLATFORMS.get(profile.get('platform'), 'Unknown platform')} · {raw['title']}**\n## {current}\nPeak: {fields.get('Peak rank','N/A')}", color=color)
     for key in ('K/D','Win rate','Matches','Wins','Losses','Abandons'):
         e.add_field(name=key,value=f"**{fields.get(key,'N/A')}**",inline=True)
     e.add_field(name='Combat totals',value='  •  '.join(f"**{fields.get(k,'N/A')}** {k.lower()}" for k in ('Kills','Deaths','Assists')),inline=False)
@@ -180,13 +191,14 @@ def styled_stats(raw, profile):
 async def ping(interaction: discord.Interaction):
     await interaction.response.send_message(f'Bot is online! Latency: {round(bot.latency*1000)}ms')
 
-@bot.tree.command(name='stats',description='Look up a PC Siege player')
+@bot.tree.command(name='stats',description='Look up a Siege player')
 @app_commands.describe(username='Current Ubisoft username',playlist='Ranked playlist')
 @app_commands.choices(playlist=[app_commands.Choice(name='Solo / Duo',value='solo'),app_commands.Choice(name='Flex',value='flex'),app_commands.Choice(name='Both',value='both')])
-async def stats(interaction: discord.Interaction, username: str, playlist: str='solo'):
+@app_commands.choices(platform=PLATFORM_CHOICES)
+async def stats(interaction: discord.Interaction, username: str, playlist: str='solo', platform: str='pc'):
     await interaction.response.defer(thinking=True)
     try:
-        p = await profile_for(username)
+        p = await profile_for(username, platform)
         config = read_json('game_config.json')
         season = config['constants']['slugs']['current_season']
         embeds = []
@@ -202,12 +214,13 @@ async def stats(interaction: discord.Interaction, username: str, playlist: str='
         print(type(e).__name__)
         await interaction.followup.send('Could not build statistics report.')
 
-@bot.tree.command(name='matches',description='Look up recent ranked matches for a PC player')
+@bot.tree.command(name='matches',description='Look up recent ranked matches for a player')
 @app_commands.describe(username='Current Ubisoft username')
-async def matches(interaction: discord.Interaction,username: str):
+@app_commands.choices(platform=PLATFORM_CHOICES)
+async def matches(interaction: discord.Interaction,username: str, platform: str='pc'):
     await interaction.response.defer(thinking=True)
     try:
-        p = await profile_for(username)
+        p = await profile_for(username, platform)
         added, notes = await sync_season(p['id'], ['ranked-solo','ranked'])
         await asyncio.to_thread(store_matches, str(p['id']), [])
         from trends import load_matches
@@ -216,7 +229,7 @@ async def matches(interaction: discord.Interaction,username: str):
         flex = await asyncio.to_thread(load_matches, DB, p['id'], 'flex', 0, start)
         total = len(solo)+len(flex)
         rows = sorted(solo+flex, key=lambda m:m['ended_at'], reverse=True)[:5]
-        embed = discord.Embed(title=f'{p.get("username",username)}',description=f'**RECENT RANKED MATCHES**\n{total} stored  •  +{added} newly saved\nLatest five · Solo & Flex',color=0x5865F2)
+        embed = discord.Embed(title=f'{p.get("username",username)}',description=f'**{PLATFORMS[platform]} · RECENT RANKED MATCHES**\n{total} stored  •  +{added} newly saved\nLatest five · Solo & Flex',color=0x5865F2)
         embed.set_footer(text='SIEGE ANALYST  •  Data provided by Stats.cc')
         for m in rows[:5]:
             s=m['player_summary']; rp=(m.get('ranked_solo_session') or m.get('ranked_session') or {}).get('rank_points_delta')
@@ -239,18 +252,19 @@ async def matches(interaction: discord.Interaction,username: str):
 @bot.tree.command(name='trends',description='Graph performance over stored ranked matches')
 @app_commands.describe(username='Current Ubisoft username',playlist='Ranked playlist',games='Maximum stored matches to analyse')
 @app_commands.choices(playlist=[app_commands.Choice(name='Solo / Duo',value='solo'),app_commands.Choice(name='Flex',value='flex')],games=[app_commands.Choice(name='Full season',value=0)]+[app_commands.Choice(name=str(n),value=n) for n in (10,20,50,100)])
-async def trends_command(interaction: discord.Interaction, username: str, playlist: str='solo', games: int=0):
+@app_commands.choices(platform=PLATFORM_CHOICES)
+async def trends_command(interaction: discord.Interaction, username: str, playlist: str='solo', games: int=0, platform: str='pc'):
     await interaction.response.defer(thinking=True)
     try:
         from trends import load_matches, report
-        p = await profile_for(username)
+        p = await profile_for(username, platform)
         await asyncio.to_thread(store_matches, str(p['id']), [])
         season, start = season_info()
         rows = await asyncio.to_thread(load_matches, DB, p['id'], playlist, games, start)
         if not rows:
-            await interaction.followup.send(f'Only {len(rows)} stored matches in this playlist. Run /matches for this username first. At least one is needed.')
+            await interaction.followup.send(f'Only {len(rows)} stored matches in this playlist. Run /matches for this username and platform first. At least one is needed.')
             return
-        image, _, _ = await asyncio.to_thread(report, rows, p.get('username',username), playlist)
+        image, _, _ = await asyncio.to_thread(report, rows, f"{p.get('username',username)} · {PLATFORMS[platform]}", playlist)
         await interaction.followup.send(file=discord.File(image,filename='trends.png'),allowed_mentions=discord.AllowedMentions.none())
     except LookupErrorMessage as e:
         await interaction.followup.send(str(e))
@@ -258,15 +272,18 @@ async def trends_command(interaction: discord.Interaction, username: str, playli
         print(type(e).__name__)
         await interaction.followup.send('Could not generate trends. Check that matplotlib is installed and try again.')
 
-@bot.tree.command(name='compare',description='Compare two PC players across the current ranked season')
+@bot.tree.command(name='compare',description='Compare two players across the current ranked season')
 @app_commands.describe(player1='First Ubisoft username',player2='Second Ubisoft username',playlist='Ranked playlist')
 @app_commands.choices(playlist=[app_commands.Choice(name='Solo / Duo',value='solo'),app_commands.Choice(name='Flex',value='flex')])
-async def compare_command(interaction: discord.Interaction, player1: str, player2: str, playlist: str='solo'):
+@app_commands.choices(platform1=PLATFORM_CHOICES, platform2=PLATFORM_CHOICES)
+async def compare_command(interaction: discord.Interaction, player1: str, player2: str, playlist: str='solo', platform1: str='pc', platform2: str='pc'):
     await interaction.response.defer(thinking=True)
     try:
         from comparison import season_stats, comparison_report
-        a = await profile_for(player1)
-        b = await profile_for(player2)
+        if pool(platform1) != pool(platform2):
+            raise ValueError('Choose two PC profiles or two console profiles to compare the same matchmaking pool.')
+        a = await profile_for(player1, platform1)
+        b = await profile_for(player2, platform2)
         if a['id'] == b['id']:
             await interaction.followup.send('Choose two different players.')
             return
@@ -286,13 +303,14 @@ leaderboard = app_commands.Group(name='leaderboard', description='Manage and vie
 
 @leaderboard.command(name='add', description='Add a Ubisoft player to this server leaderboard')
 @app_commands.checks.has_permissions(manage_guild=True)
-async def leaderboard_add(interaction: discord.Interaction, username: str):
+@app_commands.choices(platform=PLATFORM_CHOICES)
+async def leaderboard_add(interaction: discord.Interaction, username: str, platform: str='pc'):
     await interaction.response.defer(thinking=True, ephemeral=True)
     try:
         from leaderboard import roster
-        p = await profile_for(username)
-        await asyncio.to_thread(roster, DB, interaction.guild_id, 'add', p['id'], p.get('username',username))
-        await interaction.followup.send(f"{p.get('username',username)} is on this server leaderboard.", allowed_mentions=discord.AllowedMentions.none())
+        p = await profile_for(username, platform)
+        await asyncio.to_thread(roster, DB, interaction.guild_id, 'add', p['id'], p.get('username',username), platform)
+        await interaction.followup.send(f"{p.get('username',username)} ({PLATFORMS[platform]}) is on this server leaderboard.", allowed_mentions=discord.AllowedMentions.none())
     except (LookupErrorMessage, ValueError) as e:
         await interaction.followup.send(str(e), allowed_mentions=discord.AllowedMentions.none())
     except Exception as e:
@@ -301,11 +319,12 @@ async def leaderboard_add(interaction: discord.Interaction, username: str):
 
 @leaderboard.command(name='remove', description='Remove a player by their registered Ubisoft username')
 @app_commands.checks.has_permissions(manage_guild=True)
-async def leaderboard_remove(interaction: discord.Interaction, username: str):
+@app_commands.choices(platform=PLATFORM_CHOICES)
+async def leaderboard_remove(interaction: discord.Interaction, username: str, platform: str='pc'):
     await interaction.response.defer(thinking=True, ephemeral=True)
     try:
         from leaderboard import roster
-        count = await asyncio.to_thread(roster, DB, interaction.guild_id, 'remove', None, username.strip())
+        count = await asyncio.to_thread(roster, DB, interaction.guild_id, 'remove', None, username.strip(), platform)
         await interaction.followup.send('Player removed.' if count else 'Player not found on this server leaderboard.')
     except Exception as e:
         print(type(e).__name__)
@@ -313,28 +332,31 @@ async def leaderboard_remove(interaction: discord.Interaction, username: str):
 
 @leaderboard.command(name='view', description='View current-season server rankings')
 @app_commands.choices(playlist=[app_commands.Choice(name='Solo / Duo',value='solo'),app_commands.Choice(name='Flex',value='flex')], sort=[app_commands.Choice(name='Rank points',value='rp'),app_commands.Choice(name='K/D',value='kd'),app_commands.Choice(name='Win rate',value='wr'),app_commands.Choice(name='Games played',value='matches')])
-async def leaderboard_view(interaction: discord.Interaction, playlist: str='solo', sort: str='rp'):
+@app_commands.choices(matchmaking_pool=POOL_CHOICES)
+async def leaderboard_view(interaction: discord.Interaction, playlist: str='solo', sort: str='rp', matchmaking_pool: str='pc'):
     await interaction.response.defer(thinking=True)
     try:
         from leaderboard import roster, leaderboard_report
         from comparison import season_stats
-        members = await asyncio.to_thread(roster, DB, interaction.guild_id)
+        members = await asyncio.to_thread(roster, DB, interaction.guild_id, matchmaking_pool=matchmaking_pool)
         if not members:
             await interaction.followup.send('No players registered. A server manager can use /leaderboard add.')
             return
         config = read_json('game_config.json')
         season = config['constants']['slugs']['current_season']
         rows, missing = [], []
-        for pid, name in members:
+        for pid, name, platform in members:
             try:
                 p = await fetch('/profiles/'+quote(str(pid),safe=''))
+                if p.get('platform') != platform:
+                    raise ValueError('Profile platform mismatch')
                 rows.append(season_stats(p, config, season, playlist))
             except (LookupErrorMessage, ValueError):
                 missing.append(name)
         if not rows:
             await interaction.followup.send('No season statistics available for registered players. Check API access, cooldown and playlist.')
             return
-        image = await asyncio.to_thread(leaderboard_report, rows, season, playlist, sort, len(missing))
+        image = await asyncio.to_thread(leaderboard_report, rows, season, playlist, sort, len(missing), matchmaking_pool)
         await interaction.followup.send(file=discord.File(image,filename='leaderboard.png'),allowed_mentions=discord.AllowedMentions.none())
     except Exception as e:
         print(type(e).__name__)

@@ -16,7 +16,7 @@ def season_stats(profile, config, season, playlist):
     if not stats.get('matches'):
         raise ValueError(f"{profile.get('username', 'Player')} has no ranked matches in this playlist this season.")
     slug = rank.get('rank')
-    return dict(stats, name=profile.get('username','Player'), rp=rank.get('rank_points'), peak=rank.get('max_rank_points'), rank=config.get('ranks', {}).get(slug, {}).get('display', slug or 'Rank unavailable'))
+    return dict(stats, platform_label={'pc':'PC','xbox':'Xbox','playstation':'PlayStation'}.get(profile.get('platform'),'Unknown'), name=profile.get('username','Player'), rp=rank.get('rank_points'), peak=rank.get('max_rank_points'), rank=config.get('ranks', {}).get(slug, {}).get('display', slug or 'Rank unavailable'))
 
 
 def comparison_report(a, b, season, playlist):
@@ -41,7 +41,7 @@ def _render(a,b,season,playlist):
     for i,p in enumerate((a,b)):
         x=.05+i*.46; rect(x,.675,.44,.145,panel); rect(x,.675,.004,.145,colors[i]);
         name=str(p['name']); text(x+.022,.792,name,15 if len(name)<=22 else 11,colors[i],weight='bold')
-        text(x+.022,.753,p['rank'],12,muted); text(x+.022,.706,fmt(p.get('rp'),',.0f',' RP'),23,weight='bold')
+        text(x+.022,.753,p['rank']+' · '+p.get('platform_label',''),11,muted); text(x+.022,.706,fmt(p.get('rp'),',.0f',' RP'),23,weight='bold')
     rows=[('K/D','kd','.2f','',1),('Win rate','wr','.1f','%',100),('Kills / match','kpm','.2f','',1),('Headshot %','hs','.1f','%',100),('Peak RP','peak',',.0f','',1),('Matches played','matches',',.0f','',1),('Wins','wins',',.0f','',1)]
     for i,(label,key,spec,suffix,base) in enumerate(rows):
         y=.635-i*.078; vals=[a.get(key),b.get(key)]; scale=max([base]+[v for v in vals if num(v)])
