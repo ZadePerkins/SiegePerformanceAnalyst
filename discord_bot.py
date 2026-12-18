@@ -7,7 +7,9 @@ import time
 from pathlib import Path
 from urllib.parse import quote, urlencode
 import discord
-from discord import app_commands
+from discord import app_commands, TextChannel
+from discord.ext import tasks
+import rank_alerts as alerts
 from dotenv import load_dotenv
 import requests
 from season_report import build_report
@@ -34,6 +36,10 @@ class SiegeBot(discord.Client):
     async def setup_hook(self):
         synced = await self.tree.sync()
         print(f'Synced {len(synced)} slash commands.')
+        rank_alert_poll.start()
+    async def close(self):
+        rank_alert_poll.cancel()
+        await super().close()
     async def on_ready(self):
         print(f'Logged in as {self.user}')
         await self.change_presence(activity=discord.Game(name='Rainbow Six Siege Stats'))
@@ -53,7 +59,7 @@ async def fetch(path):
         await asyncio.sleep(max(0, 1.2 - (time.monotonic() - last_request)))
         last_request = time.monotonic()
         try:
-            r = await asyncio.to_thread(requests.get, BASE+path, headers={'x-api-key':KEY,'Accept':'application/json','User-Agent':'SiegePerformanceAnalyst/0.2'}, timeout=30)
+            r = await asyncio.to_thread(requests.get, BASE+path, headers={'x-api-key':KEY,'Accept':'application/json','User-Agent':'SiegePerformanceAnalyst/0.3'}, timeout=30)
         except requests.RequestException:
             raise LookupErrorMessage('Could not reach Stats.cc. Try again later.')
         try:
@@ -372,6 +378,158 @@ async def leaderboard_error(interaction: discord.Interaction, error: app_command
             await interaction.response.send_message('Leaderboard command unavailable.', ephemeral=True)
 
 bot.tree.add_command(leaderboard)
+
+
+# Rank up notifications: a separate SQLite queue, shared API cache/cooldown.
+alert_lock = asyncio.Lock()
+ALERT_PLAYLISTS = [app_commands.Choice(name=v, value=k) for k, v in alerts.MODE_LABELS.items()]
+rankalerts = app_commands.Group(name='rankalerts', description='Subscribe to rank-up notifications', guild_only=True)
+
+
+@rankalerts.command(name='channel', description='Set the channel for this server’s rank-up notifications')
+@app_commands.checks.has_permissions(manage_guild=True)
+async def rankalerts_channel(interaction: discord.Interaction, channel: TextChannel):
+    me = interaction.guild.me
+    perms = channel.permissions_for(me)
+    if not (perms.view_channel and perms.send_messages and perms.embed_links):
+        await interaction.response.send_message('I need View Channel, Send Messages and Embed Links in that channel.', ephemeral=True)
+        return
+    await interaction.response.defer(ephemeral=True)
+    async with alert_lock:
+        await asyncio.to_thread(alerts.set_channel, DB, interaction.guild_id, channel.id)
+    await interaction.followup.send(f'Rank-up alerts will be posted in {channel.mention}.')
+
+
+@rankalerts.command(name='subscribe', description='Track rank promotions for a Ubisoft player')
+@app_commands.choices(platform=PLATFORM_CHOICES, playlist=ALERT_PLAYLISTS)
+async def rankalerts_subscribe(interaction: discord.Interaction, username: str, platform: str='pc', playlist: str='solo'):
+    await interaction.response.defer(thinking=True, ephemeral=True)
+    try:
+        if not await asyncio.to_thread(alerts.get_channel, DB, interaction.guild_id):
+            raise ValueError('A server manager must set /rankalerts channel first.')
+        p = await profile_for(username, platform)
+        # Use the same ID endpoint/cache as polling so the baseline matches it.
+        p = await fetch('/profiles/'+quote(str(p['id']), safe=''))
+        if p.get('platform') != platform or not p.get('id') or not p.get('username'):
+            raise ValueError('Unexpected profile response.')
+        config = read_json('game_config.json')
+        season = config['constants']['slugs']['current_season']
+        baseline = alerts.snapshot(p, config, season, playlist)
+        async with alert_lock:
+            added = await asyncio.to_thread(alerts.subscribe, DB, interaction.guild_id, p, playlist,
+                                           interaction.user.id, season, baseline)
+        if not added:
+            message = 'This player and playlist are already monitored in this server.'
+        else:
+            rank = f"{baseline['name']} ({baseline['rp']:,} RP)" if baseline else 'Awaiting first valid rank'
+            message = f"Tracking **{p['username']}** · {PLATFORMS[platform]} · {alerts.MODE_LABELS[playlist]}\nCurrent rank: {rank}\nI’ll notify this server of future promotions."
+        await interaction.followup.send(message, allowed_mentions=discord.AllowedMentions.none())
+    except (LookupErrorMessage, ValueError) as e:
+        await interaction.followup.send(str(e), allowed_mentions=discord.AllowedMentions.none())
+    except Exception as e:
+        print(f'Rank alert subscription failed: {type(e).__name__}', flush=True)
+        await interaction.followup.send('Could not save rank alert.')
+
+
+@rankalerts.command(name='unsubscribe', description='Stop tracking a player in this server')
+@app_commands.choices(platform=PLATFORM_CHOICES, playlist=ALERT_PLAYLISTS)
+async def rankalerts_unsubscribe(interaction: discord.Interaction, username: str, platform: str='pc', playlist: str='solo'):
+    await interaction.response.defer(ephemeral=True)
+    try:
+        async with alert_lock:
+            removed = await asyncio.to_thread(alerts.unsubscribe, DB, interaction.guild_id, username, platform,
+                                              playlist, interaction.user.id, interaction.permissions.manage_guild)
+        await interaction.followup.send('Rank alert removed.' if removed else 'No matching rank alert found.')
+    except ValueError as e:
+        await interaction.followup.send(str(e))
+
+
+@rankalerts.command(name='list', description='Show the players monitored in this server')
+async def rankalerts_list(interaction: discord.Interaction):
+    await interaction.response.defer(ephemeral=True)
+    rows = await asyncio.to_thread(alerts.subscriptions, DB, interaction.guild_id)
+    channel = await asyncio.to_thread(alerts.get_channel, DB, interaction.guild_id)
+    e = discord.Embed(title='Rank-up alerts', description=f'Notifications: <#{channel}>' if channel else 'No notification channel configured.', color=0x28B879)
+    if not rows:
+        e.description += '\nNo players subscribed. Use /rankalerts subscribe.'
+    for row in rows:
+        rank = json.loads(row['baseline']) if row['baseline'] else None
+        e.add_field(name=f"{row['username']} · {PLATFORMS[row['platform']]}",
+                    value=f"{alerts.MODE_LABELS[row['playlist']]} · {rank['name'] if rank else 'Awaiting rank'}", inline=False)
+    e.set_footer(text='Checks every 15 minutes · Stats.cc data availability may vary')
+    await interaction.followup.send(embed=e, allowed_mentions=discord.AllowedMentions.none())
+
+
+@rankalerts.error
+async def rankalerts_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+    message = 'You need Manage Server permission to set the alert channel.' if isinstance(error, app_commands.MissingPermissions) else 'Rank alert command unavailable.'
+    print(f'Rank alerts command: {type(error).__name__}', flush=True)
+    if interaction.response.is_done():
+        await interaction.followup.send(message, ephemeral=True)
+    else:
+        await interaction.response.send_message(message, ephemeral=True)
+
+
+def rank_alert_embed(payload):
+    old, new = payload['previous'], payload['current']
+    e = discord.Embed(title='🏆  RANK UP!', color=0x28B879,
+        description=f"**{payload['username']}** has been promoted!\n{alerts.PLATFORM_LABELS[payload['platform']]} · {alerts.MODE_LABELS[payload['playlist']]} ranked\n\n**{old['name']}**  →  **{new['name']}**")
+    e.add_field(name='Ranked points', value=f"**{new['rp']:,} RP**")
+    e.add_field(name='RP since last check', value=f"**{new['rp']-old['rp']:+,} RP**")
+    e.set_footer(text='SIEGE GREMLIN  •  Data provided by Stats.cc')
+    return e
+
+
+async def send_pending_rank_alerts():
+    async with alert_lock:
+        rows = await asyncio.to_thread(alerts.pending, DB)
+        for row in rows:
+            try:
+                channel = bot.get_channel(int(row['channel_id'])) or await bot.fetch_channel(int(row['channel_id']))
+                if str(channel.guild.id) != row['guild_id']:
+                    continue
+                await channel.send(embed=rank_alert_embed(json.loads(row['payload'])), allowed_mentions=discord.AllowedMentions.none())
+                await asyncio.to_thread(alerts.delivered, DB, row['id'])
+            except Exception as e:
+                # Retain queued alerts for retry; one unavailable channel does not block others.
+                print(f"Rank alert delivery pending: {type(e).__name__}", flush=True)
+
+
+@tasks.loop(minutes=15)
+async def rank_alert_poll():
+    try:
+        await send_pending_rank_alerts()
+        rows = await asyncio.to_thread(alerts.subscriptions, DB)
+        if not rows:
+            return
+        config = read_json('game_config.json')
+        season = config['constants']['slugs']['current_season']
+        groups = {}
+        for row in rows:
+            groups.setdefault(row['profile_id'], []).append(row)
+        for pid, subscriptions in groups.items():
+            try:
+                p = await fetch('/profiles/'+quote(pid, safe=''))
+                async with alert_lock:
+                    for row in subscriptions:
+                        await asyncio.to_thread(alerts.observe, DB, row['id'], p, config, season)
+            except LookupErrorMessage as e:
+                print(f'Rank alert check skipped: {e}', flush=True)
+                if time.monotonic() < blocked_until or (quota_remaining is not None and quota_remaining <= 2 and time.time() < quota_reset):
+                    break
+            except Exception as e:
+                print(f'Rank alert check failed: {type(e).__name__}', flush=True)
+        await send_pending_rank_alerts()
+    except Exception as e:
+        print(f'Rank alert poll failed: {type(e).__name__}', flush=True)
+
+
+@rank_alert_poll.before_loop
+async def before_rank_alert_poll():
+    await bot.wait_until_ready()
+
+
+bot.tree.add_command(rankalerts)
 
 if __name__=='__main__':
     if not TOKEN or not KEY: raise SystemExit('Missing DISCORD_BOT_TOKEN or STATS_API_KEY in .env')
