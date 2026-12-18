@@ -3,7 +3,6 @@ import sqlite3
 import json
 from contextlib import closing
 import os
-import time
 from pathlib import Path
 from urllib.parse import quote, urlencode
 import discord
@@ -12,6 +11,7 @@ from discord.ext import tasks
 import rank_alerts as alerts
 from dotenv import load_dotenv
 import requests
+from stats_api import StatsAPI, LookupErrorMessage, next_poll_group
 from season_report import build_report
 from match_report import read_json
 
@@ -19,15 +19,7 @@ load_dotenv(Path(__file__).resolve().parent / '.env')
 TOKEN = os.getenv('DISCORD_BOT_TOKEN', '').strip()
 KEY = os.getenv('STATS_API_KEY', '').strip()
 BASE = 'https://api.stats.cc/siege/v2'
-cache = {}
-lock = asyncio.Lock()
-blocked_until = 0.0
-last_request = 0.0
-quota_remaining = None
-quota_reset = 0.0
-
-class LookupErrorMessage(Exception):
-    pass
+api = StatsAPI(BASE, KEY, requests.request, requests.RequestException)
 
 class SiegeBot(discord.Client):
     def __init__(self):
@@ -47,44 +39,7 @@ class SiegeBot(discord.Client):
 bot = SiegeBot()
 
 async def fetch(path):
-    global blocked_until, last_request, quota_remaining, quota_reset
-    async with lock:
-        now = time.monotonic()
-        if path in cache and now - cache[path][0] < 900:
-            return cache[path][1]
-        if now < blocked_until:
-            raise LookupErrorMessage(f'API cooldown: {int(blocked_until-now)+1} seconds remaining.')
-        if quota_remaining is not None and quota_remaining <= 2 and time.time() < quota_reset:
-            raise LookupErrorMessage('API quota nearly exhausted; try again after reset.')
-        await asyncio.sleep(max(0, 1.2 - (time.monotonic() - last_request)))
-        last_request = time.monotonic()
-        try:
-            r = await asyncio.to_thread(requests.get, BASE+path, headers={'x-api-key':KEY,'Accept':'application/json','User-Agent':'SiegePerformanceAnalyst/0.3'}, timeout=30)
-        except requests.RequestException:
-            raise LookupErrorMessage('Could not reach Stats.cc. Try again later.')
-        try:
-            quota_remaining = int(r.headers['x-quota-remaining'])
-            quota_reset = float(r.headers['x-quota-reset'])
-        except (KeyError, ValueError):
-            pass
-        if r.status_code == 429:
-            retry = r.headers.get('Retry-After','')
-            blocked_until = time.monotonic()+max(60,int(retry) if retry.isdigit() else 900)
-            raise LookupErrorMessage('Stats.cc rate limit reached. Try again after the cooldown.')
-        if r.status_code == 403:
-            raise LookupErrorMessage('API access denied. This profile may need to be added to the application test profiles.')
-        if r.status_code == 404:
-            raise LookupErrorMessage('Profile or match history not found. Check the current username and platform and try again later.')
-        if r.status_code != 200:
-            raise LookupErrorMessage(f'Stats.cc returned HTTP {r.status_code}.')
-        try:
-            data = r.json()
-        except ValueError:
-            raise LookupErrorMessage('Stats.cc returned an invalid response.')
-        if len(cache) >= 256:
-            cache.pop(next(iter(cache)))
-        cache[path] = (time.monotonic(),data)
-        return data
+    return await api.fetch(path)
 
 PLATFORMS = {'pc': 'PC', 'xbox': 'Xbox', 'playstation': 'PlayStation'}
 PLATFORM_CHOICES = [app_commands.Choice(name=v, value=k) for k,v in PLATFORMS.items()]
@@ -351,16 +306,17 @@ async def leaderboard_view(interaction: discord.Interaction, playlist: str='solo
         config = read_json('game_config.json')
         season = config['constants']['slugs']['current_season']
         rows, missing = [], []
+        profiles, issues = await api.profiles(pid for pid, _, _ in members)
         for pid, name, platform in members:
             try:
-                p = await fetch('/profiles/'+quote(str(pid),safe=''))
-                if p.get('platform') != platform:
+                p = profiles.get(str(pid))
+                if not p or p.get('platform') != platform:
                     raise ValueError('Profile platform mismatch')
                 rows.append(season_stats(p, config, season, playlist))
             except (LookupErrorMessage, ValueError):
                 missing.append(name)
         if not rows:
-            await interaction.followup.send('No season statistics available for registered players. Check API access, cooldown and playlist.')
+            await interaction.followup.send('No season statistics available for registered players. ' + (' '.join(issues) if issues else 'Check API access and playlist.'))
             return
         image = await asyncio.to_thread(leaderboard_report, rows, season, playlist, sort, len(missing), matchmaking_pool)
         await interaction.followup.send(file=discord.File(image,filename='leaderboard.png'),allowed_mentions=discord.AllowedMentions.none())
@@ -456,7 +412,7 @@ async def rankalerts_list(interaction: discord.Interaction):
         rank = json.loads(row['baseline']) if row['baseline'] else None
         e.add_field(name=f"{row['username']} · {PLATFORMS[row['platform']]}",
                     value=f"{alerts.MODE_LABELS[row['playlist']]} · {rank['name'] if rank else 'Awaiting rank'}", inline=False)
-    e.set_footer(text='Checks every 15 minutes · Stats.cc data availability may vary')
+    e.set_footer(text='Checks every 15–30 minutes · API quota and availability permitting')
     await interaction.followup.send(embed=e, allowed_mentions=discord.AllowedMentions.none())
 
 
@@ -495,8 +451,12 @@ async def send_pending_rank_alerts():
                 print(f"Rank alert delivery pending: {type(e).__name__}", flush=True)
 
 
+poll_offset = 0
+
+
 @tasks.loop(minutes=15)
 async def rank_alert_poll():
+    global poll_offset
     try:
         await send_pending_rank_alerts()
         rows = await asyncio.to_thread(alerts.subscriptions, DB)
@@ -507,16 +467,15 @@ async def rank_alert_poll():
         groups = {}
         for row in rows:
             groups.setdefault(row['profile_id'], []).append(row)
-        for pid, subscriptions in groups.items():
+        ids, poll_offset = next_poll_group(groups.keys(), poll_offset)
+        profiles, issues = await api.profiles(ids, background=True)
+        for message in issues:
+            print(f'Rank alert check: {message}', flush=True)
+        for pid, p in profiles.items():
             try:
-                p = await fetch('/profiles/'+quote(pid, safe=''))
                 async with alert_lock:
-                    for row in subscriptions:
+                    for row in groups[pid]:
                         await asyncio.to_thread(alerts.observe, DB, row['id'], p, config, season)
-            except LookupErrorMessage as e:
-                print(f'Rank alert check skipped: {e}', flush=True)
-                if time.monotonic() < blocked_until or (quota_remaining is not None and quota_remaining <= 2 and time.time() < quota_reset):
-                    break
             except Exception as e:
                 print(f'Rank alert check failed: {type(e).__name__}', flush=True)
         await send_pending_rank_alerts()
