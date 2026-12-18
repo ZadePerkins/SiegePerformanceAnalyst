@@ -13,24 +13,32 @@ from dotenv import load_dotenv
 import requests
 from stats_api import StatsAPI, LookupErrorMessage, next_poll_group
 from season_report import build_report
-from match_report import read_json
+from season_config import ConfigStore, season_info as config_season_info
 
 load_dotenv(Path(__file__).resolve().parent / '.env')
 TOKEN = os.getenv('DISCORD_BOT_TOKEN', '').strip()
 KEY = os.getenv('STATS_API_KEY', '').strip()
 BASE = 'https://api.stats.cc/siege/v2'
 api = StatsAPI(BASE, KEY, requests.request, requests.RequestException)
+ROOT = Path(__file__).resolve().parent
+config_store = ConfigStore(ROOT / 'game_config.json', ROOT / 'game_config.cache.sqlite')
 
 class SiegeBot(discord.Client):
     def __init__(self):
         super().__init__(intents=discord.Intents.default())
         self.tree = app_commands.CommandTree(self)
     async def setup_hook(self):
+        print(f'Using season {season_info()[0]} ({config_store.source}).', flush=True)
+        if config_store.warning:
+            print(config_store.warning, flush=True)
+        await refresh_season_config()
         synced = await self.tree.sync()
         print(f'Synced {len(synced)} slash commands.')
         rank_alert_poll.start()
+        config_refresh_loop.start()
     async def close(self):
         rank_alert_poll.cancel()
+        config_refresh_loop.cancel()
         await super().close()
     async def on_ready(self):
         print(f'Logged in as {self.user}')
@@ -94,12 +102,9 @@ def store_matches(profile_id, data):
 
 
 def season_info():
-    config = read_json('game_config.json')
-    season = config['constants']['slugs']['current_season']
-    return season, config['seasons'][season]['started_at']
+    return config_season_info(config_store.get())
 
-async def sync_season(profile_id, playlists):
-    season, start = season_info()
+async def sync_season(profile_id, playlists, season):
     added = 0
     notes = []
     for playlist in playlists:
@@ -160,7 +165,7 @@ async def stats(interaction: discord.Interaction, username: str, playlist: str='
     await interaction.response.defer(thinking=True)
     try:
         p = await profile_for(username, platform)
-        config = read_json('game_config.json')
+        config = config_store.get()
         season = config['constants']['slugs']['current_season']
         embeds = []
         for mode in (['solo','flex'] if playlist=='both' else [playlist]):
@@ -182,10 +187,10 @@ async def matches(interaction: discord.Interaction,username: str, platform: str=
     await interaction.response.defer(thinking=True)
     try:
         p = await profile_for(username, platform)
-        added, notes = await sync_season(p['id'], ['ranked-solo','ranked'])
+        season, start = season_info()
+        added, notes = await sync_season(p['id'], ['ranked-solo','ranked'], season)
         await asyncio.to_thread(store_matches, str(p['id']), [])
         from trends import load_matches
-        season, start = season_info()
         solo = await asyncio.to_thread(load_matches, DB, p['id'], 'solo', 0, start)
         flex = await asyncio.to_thread(load_matches, DB, p['id'], 'flex', 0, start)
         total = len(solo)+len(flex)
@@ -248,7 +253,7 @@ async def compare_command(interaction: discord.Interaction, player1: str, player
         if a['id'] == b['id']:
             await interaction.followup.send('Choose two different players.')
             return
-        config = read_json('game_config.json')
+        config = config_store.get()
         season = config['constants']['slugs']['current_season']
         left = season_stats(a, config, season, playlist)
         right = season_stats(b, config, season, playlist)
@@ -303,7 +308,7 @@ async def leaderboard_view(interaction: discord.Interaction, playlist: str='solo
         if not members:
             await interaction.followup.send('No players registered. A server manager can use /leaderboard add.')
             return
-        config = read_json('game_config.json')
+        config = config_store.get()
         season = config['constants']['slugs']['current_season']
         rows, missing = [], []
         profiles, issues = await api.profiles(pid for pid, _, _ in members)
@@ -368,10 +373,10 @@ async def rankalerts_subscribe(interaction: discord.Interaction, username: str, 
         p = await fetch('/profiles/'+quote(str(p['id']), safe=''))
         if p.get('platform') != platform or not p.get('id') or not p.get('username'):
             raise ValueError('Unexpected profile response.')
-        config = read_json('game_config.json')
-        season = config['constants']['slugs']['current_season']
-        baseline = alerts.snapshot(p, config, season, playlist)
         async with alert_lock:
+            config = config_store.get()
+            season = config['constants']['slugs']['current_season']
+            baseline = alerts.snapshot(p, config, season, playlist)
             added = await asyncio.to_thread(alerts.subscribe, DB, interaction.guild_id, p, playlist,
                                            interaction.user.id, season, baseline)
         if not added:
@@ -408,11 +413,12 @@ async def rankalerts_list(interaction: discord.Interaction):
     e = discord.Embed(title='Rank-up alerts', description=f'Notifications: <#{channel}>' if channel else 'No notification channel configured.', color=0x28B879)
     if not rows:
         e.description += '\nNo players subscribed. Use /rankalerts subscribe.'
+    current_season, _ = season_info()
     for row in rows:
-        rank = json.loads(row['baseline']) if row['baseline'] else None
+        rank = json.loads(row['baseline']) if row['baseline'] and row['season'] == current_season else None
         e.add_field(name=f"{row['username']} · {PLATFORMS[row['platform']]}",
                     value=f"{alerts.MODE_LABELS[row['playlist']]} · {rank['name'] if rank else 'Awaiting rank'}", inline=False)
-    e.set_footer(text='Checks every 15–30 minutes · API quota and availability permitting')
+    e.set_footer(text=f'{current_season} · Checks every 15–30 min · API availability permitting')
     await interaction.followup.send(embed=e, allowed_mentions=discord.AllowedMentions.none())
 
 
@@ -432,7 +438,7 @@ def rank_alert_embed(payload):
         description=f"**{payload['username']}** has been promoted!\n{alerts.PLATFORM_LABELS[payload['platform']]} · {alerts.MODE_LABELS[payload['playlist']]} ranked\n\n**{old['name']}**  →  **{new['name']}**")
     e.add_field(name='Ranked points', value=f"**{new['rp']:,} RP**")
     e.add_field(name='RP since last check', value=f"**{new['rp']-old['rp']:+,} RP**")
-    e.set_footer(text='SIEGE GREMLIN  •  Data provided by Stats.cc')
+    e.set_footer(text=f"{payload['season']}  •  SIEGE GREMLIN  •  Data provided by Stats.cc")
     return e
 
 
@@ -462,8 +468,6 @@ async def rank_alert_poll():
         rows = await asyncio.to_thread(alerts.subscriptions, DB)
         if not rows:
             return
-        config = read_json('game_config.json')
-        season = config['constants']['slugs']['current_season']
         groups = {}
         for row in rows:
             groups.setdefault(row['profile_id'], []).append(row)
@@ -474,6 +478,8 @@ async def rank_alert_poll():
         for pid, p in profiles.items():
             try:
                 async with alert_lock:
+                    config = config_store.get()
+                    season = config['constants']['slugs']['current_season']
                     for row in groups[pid]:
                         await asyncio.to_thread(alerts.observe, DB, row['id'], p, config, season)
             except Exception as e:
@@ -486,6 +492,37 @@ async def rank_alert_poll():
 @rank_alert_poll.before_loop
 async def before_rank_alert_poll():
     await bot.wait_until_ready()
+
+
+async def refresh_season_config():
+    try:
+        data = await api.config()
+        # Serialize refresh with rank observations/subscriptions. No match data is modified.
+        async with alert_lock:
+            old, new, persisted = await asyncio.to_thread(config_store.install, data)
+            if old != new:
+                await api.invalidate()
+                print(f'Season changed: {old} -> {new}. Rank baselines reset on next observation.', flush=True)
+            else:
+                print(f'Season config refreshed: {new} (unchanged).', flush=True)
+            if not persisted:
+                print('Season config cache could not be saved; using validated in-memory snapshot.', flush=True)
+    except (LookupErrorMessage, ValueError) as e:
+        print(f'Season config refresh skipped: {e} Keeping {season_info()[0]}.', flush=True)
+    except Exception as e:
+        print(f'Season config refresh failed: {type(e).__name__}. Keeping {season_info()[0]}.', flush=True)
+
+
+@tasks.loop(hours=24)
+async def config_refresh_loop():
+    await refresh_season_config()
+
+
+@config_refresh_loop.before_loop
+async def before_config_refresh():
+    await bot.wait_until_ready()
+    # Startup already attempted a refresh; avoid a duplicate immediate request.
+    await asyncio.sleep(86400)
 
 
 bot.tree.add_command(rankalerts)

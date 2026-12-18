@@ -59,6 +59,26 @@ class RankAlertsTest(unittest.TestCase):
         self.assertFalse(self.observe(sid, self.profile('v7-copper-v', 1000, next_season), next_season))
         self.assertTrue(self.observe(sid, self.profile('v7-copper-iv', 1100, next_season), next_season))
 
+    def test_same_division_config_reorder_is_not_promotion(self):
+        sid = self.subscribe()
+        ranks = self.config['seasons'][self.season]['ranks']
+        # Move the same rank one position higher, mimicking revised definitions.
+        i = ranks.index('v7-platinum-i')
+        ranks[i], ranks[i+1] = ranks[i+1], ranks[i]
+        self.assertFalse(self.observe(sid, self.profile(rp=3495)))
+        self.assertEqual(a.pending(self.db), [])
+
+    def test_new_season_with_no_record_then_first_rank_is_silent(self):
+        sid = self.subscribe()
+        next_season = 'next-season'
+        self.config['seasons'][next_season] = self.config['seasons'][self.season]
+        self.assertFalse(self.observe(sid, self.profile(), next_season))
+        row = a.subscriptions(self.db)[0]
+        self.assertEqual(row['season'], next_season)
+        self.assertIsNone(row['baseline'])
+        self.assertFalse(self.observe(sid, self.profile('v7-copper-v', 1000, next_season), next_season))
+        self.assertTrue(self.observe(sid, self.profile('v7-copper-iv', 1110, next_season), next_season))
+
     def test_unranked_first_placement(self):
         sid = self.subscribe(self.profile('v7-unranked', 0))
         self.assertFalse(self.observe(sid, self.profile('v7-copper-v', 1000)))

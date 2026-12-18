@@ -113,8 +113,12 @@ def observe(db, subscription_id, profile, config, season):
             return False
         old = json.loads(row['baseline']) if row['baseline'] and season == row['season'] else None
         # First observation, initial rank placement, and season transition are silent.
+        # Compare old slug in the current config, not its old stored ordinal.
+        # A changed rank definition/order alone is not a promotion.
+        ranks = config.get('seasons', {}).get(season, {}).get('ranks', [])
         promoted = bool(old and not old['unranked'] and not current['unranked']
-                        and current['order'] > old['order'] and current['rp'] > old['rp'])
+                        and old.get('slug') in ranks and old['slug'] != current['slug']
+                        and current['order'] > ranks.index(old['slug']) and current['rp'] > old['rp'])
         name = profile.get('username') or row['username']
         if promoted:
             payload = dict(username=name, platform=row['platform'], playlist=row['playlist'], season=season,

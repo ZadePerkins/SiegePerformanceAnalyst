@@ -67,11 +67,11 @@ class StatsAPI:
             self.aliases.popitem(last=False)
         self._put(path, data)
 
-    def _check_budget(self, background):
+    def _check_budget(self, background, quota_exempt=False):
         now = time.monotonic()
         if now < self.blocked_until:
             raise LookupErrorMessage(f'API cooldown: {int(self.blocked_until-now)+1} seconds remaining.')
-        if self.quota_remaining is not None and time.time() < self.quota_reset:
+        if not quota_exempt and self.quota_remaining is not None and time.time() < self.quota_reset:
             threshold = self.reserve if background else 2
             if self.quota_remaining <= threshold:
                 raise LookupErrorMessage('API quota reserved for manual commands.' if background
@@ -79,11 +79,11 @@ class StatsAPI:
 
     async def _request(self, method, path, payload=None, background=False):
         # Caller owns lock, so GET and POST share cooldown, rate pacing and quota.
-        self._check_budget(background)
+        self._check_budget(background, quota_exempt=(method == 'GET' and path == '/config'))
         await asyncio.sleep(max(0, self.interval - (time.monotonic() - self.last_request)))
         self.last_request = time.monotonic()
         kwargs = dict(headers={'x-api-key': self.key, 'Accept': 'application/json',
-                               'User-Agent': 'SiegePerformanceAnalyst/0.4'}, timeout=30)
+                               'User-Agent': 'SiegePerformanceAnalyst/0.5'}, timeout=30)
         if payload is not None:
             kwargs['json'] = payload
         try:
@@ -110,6 +110,17 @@ class StatsAPI:
             return response.json()
         except ValueError:
             raise LookupErrorMessage('Stats.cc returned an invalid response.') from None
+
+    async def config(self):
+        """Config requests are quota-exempt but still use shared rate pacing."""
+        async with self.lock:
+            return await self._request('GET', '/config')
+
+    async def invalidate(self):
+        """Discard stale profile and match snapshots after a season transition."""
+        async with self.lock:
+            self.cache.clear()
+            self.aliases.clear()
 
     async def fetch(self, path):
         async with self.lock:
