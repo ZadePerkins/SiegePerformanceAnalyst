@@ -10,7 +10,7 @@ class LookupErrorMessage(Exception):
 
 
 class StatsAPI:
-    def __init__(self, base, key, request, request_error, ttl=900, interval=1.2, reserve=20):
+    def __init__(self, base, key, request, request_error, ttl=900, interval=1.2, reserve=20, budget=None):
         self.base = base
         self.key = key
         self.request = request
@@ -18,6 +18,7 @@ class StatsAPI:
         self.ttl = ttl
         self.interval = interval
         self.reserve = reserve
+        self.budget = budget
         self.lock = asyncio.Lock()
         self.cache = OrderedDict()
         self.aliases = OrderedDict()
@@ -81,9 +82,12 @@ class StatsAPI:
         # Caller owns lock, so GET and POST share cooldown, rate pacing and quota.
         self._check_budget(background, quota_exempt=(method == 'GET' and path == '/config'))
         await asyncio.sleep(max(0, self.interval - (time.monotonic() - self.last_request)))
+        if self.budget is not None and not (method == 'GET' and path == '/config'):
+            if not await asyncio.to_thread(self.budget.consume, background):
+                raise LookupErrorMessage('Local API budget reserved for manual commands.' if background else 'Local API budget exhausted until UTC reset.')
         self.last_request = time.monotonic()
         kwargs = dict(headers={'x-api-key': self.key, 'Accept': 'application/json',
-                               'User-Agent': 'SiegePerformanceAnalyst/0.5'}, timeout=30)
+                               'User-Agent': 'SiegePerformanceAnalyst/0.6'}, timeout=30)
         if payload is not None:
             kwargs['json'] = payload
         try:
@@ -94,6 +98,9 @@ class StatsAPI:
             remaining = int(response.headers['x-quota-remaining'])
             reset = float(response.headers['x-quota-reset'])
             self.quota_remaining, self.quota_reset = remaining, reset
+            if self.budget is not None and not (method == 'GET' and path == '/config'):
+                limit = int(response.headers['x-quota-limit'])
+                await asyncio.to_thread(self.budget.reconcile, limit, remaining)
         except (KeyError, ValueError, TypeError):
             pass
         if response.status_code == 429:

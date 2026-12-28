@@ -12,6 +12,7 @@ import rank_alerts as alerts
 from dotenv import load_dotenv
 import requests
 from stats_api import StatsAPI, LookupErrorMessage, next_poll_group
+from api_budget import Budget
 from season_report import build_report
 from season_config import ConfigStore, season_info as config_season_info
 
@@ -19,8 +20,9 @@ load_dotenv(Path(__file__).resolve().parent / '.env')
 TOKEN = os.getenv('DISCORD_BOT_TOKEN', '').strip()
 KEY = os.getenv('STATS_API_KEY', '').strip()
 BASE = 'https://api.stats.cc/siege/v2'
-api = StatsAPI(BASE, KEY, requests.request, requests.RequestException)
 ROOT = Path(__file__).resolve().parent
+budget = Budget(ROOT / 'api_usage.sqlite')
+api = StatsAPI(BASE, KEY, requests.request, requests.RequestException, budget=budget)
 config_store = ConfigStore(ROOT / 'game_config.json', ROOT / 'game_config.cache.sqlite')
 
 class SiegeBot(discord.Client):
@@ -156,6 +158,14 @@ def styled_stats(raw, profile):
 @bot.tree.command(name='ping',description='Check bot connectivity')
 async def ping(interaction: discord.Interaction):
     await interaction.response.send_message(f'Bot is online! Latency: {round(bot.latency*1000)}ms')
+
+@bot.tree.command(name='apiusage', description='Show local API budget usage (UTC)')
+async def apiusage(interaction: discord.Interaction):
+    await interaction.response.defer(ephemeral=True)
+    rows = await asyncio.to_thread(budget.snapshot)
+    lines = [f"**{key.split(':', 1)[1]}**: {used:,} / {limit:,} requests (background reserve: {reserve:,})" for key, used, limit, reserve in rows]
+    await interaction.followup.send("\n".join(lines) + "\nConservative local estimates; the Stats.cc dashboard is authoritative. Earlier or external requests may be missing.", ephemeral=True)
+
 
 @bot.tree.command(name='stats',description='Look up a Siege player')
 @app_commands.describe(username='Current Ubisoft username',playlist='Ranked playlist')
@@ -418,7 +428,7 @@ async def rankalerts_list(interaction: discord.Interaction):
         rank = json.loads(row['baseline']) if row['baseline'] and row['season'] == current_season else None
         e.add_field(name=f"{row['username']} · {PLATFORMS[row['platform']]}",
                     value=f"{alerts.MODE_LABELS[row['playlist']]} · {rank['name'] if rank else 'Awaiting rank'}", inline=False)
-    e.set_footer(text=f'{current_season} · Checks every 15–30 min · API availability permitting')
+    e.set_footer(text=f'{current_season} · Checks every 1–2 hours · API availability permitting')
     await interaction.followup.send(embed=e, allowed_mentions=discord.AllowedMentions.none())
 
 
@@ -460,7 +470,7 @@ async def send_pending_rank_alerts():
 poll_offset = 0
 
 
-@tasks.loop(minutes=15)
+@tasks.loop(hours=1)
 async def rank_alert_poll():
     global poll_offset
     try:
