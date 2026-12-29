@@ -5,6 +5,11 @@ from collections import OrderedDict
 from urllib.parse import quote
 
 
+def normalize_username(username: str) -> str:
+    """Undo smart punctuation in user-entered Ubisoft names."""
+    return username.strip().replace("\u2026", "...")
+
+
 class LookupErrorMessage(Exception):
     pass
 
@@ -33,7 +38,7 @@ class StatsAPI:
 
     @staticmethod
     def name_path(platform, username):
-        return '/profiles/' + platform + '/' + quote(username.casefold(), safe='')
+        return '/profiles/' + platform + '/' + quote(normalize_username(username).casefold(), safe='')
 
     def _get(self, path):
         key = self.aliases.get(path, path)

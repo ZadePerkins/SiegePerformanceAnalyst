@@ -11,7 +11,7 @@ from discord.ext import tasks
 import rank_alerts as alerts
 from dotenv import load_dotenv
 import requests
-from stats_api import StatsAPI, LookupErrorMessage, next_poll_group
+from stats_api import StatsAPI, LookupErrorMessage, next_poll_group, normalize_username
 from api_budget import Budget
 from season_report import build_report
 from season_config import ConfigStore, season_info as config_season_info
@@ -59,12 +59,12 @@ def pool(platform):
     return 'pc' if platform == 'pc' else 'console'
 
 async def profile_for(username, platform='pc'):
-    username = username.strip()
+    username = normalize_username(username)
     if not username or len(username)>100:
         raise LookupErrorMessage('Enter a valid Ubisoft username.')
     if platform not in PLATFORMS:
         raise LookupErrorMessage('Unsupported platform.')
-    p = await fetch('/profiles/'+platform+'/'+quote(username.casefold(),safe=''))
+    p = await fetch(api.name_path(platform, username))
     if not isinstance(p,dict) or not p.get('id'):
         raise LookupErrorMessage('Unexpected profile response.')
     if p.get('platform') != platform:
@@ -300,7 +300,7 @@ async def leaderboard_remove(interaction: discord.Interaction, username: str, pl
     await interaction.response.defer(thinking=True, ephemeral=True)
     try:
         from leaderboard import roster
-        count = await asyncio.to_thread(roster, DB, interaction.guild_id, 'remove', None, username.strip(), platform)
+        count = await asyncio.to_thread(roster, DB, interaction.guild_id, 'remove', None, normalize_username(username), platform)
         await interaction.followup.send('Player removed.' if count else 'Player not found on this server leaderboard.')
     except Exception as e:
         print(type(e).__name__)
@@ -408,7 +408,7 @@ async def rankalerts_unsubscribe(interaction: discord.Interaction, username: str
     await interaction.response.defer(ephemeral=True)
     try:
         async with alert_lock:
-            removed = await asyncio.to_thread(alerts.unsubscribe, DB, interaction.guild_id, username, platform,
+            removed = await asyncio.to_thread(alerts.unsubscribe, DB, interaction.guild_id, normalize_username(username), platform,
                                               playlist, interaction.user.id, interaction.permissions.manage_guild)
         await interaction.followup.send('Rank alert removed.' if removed else 'No matching rank alert found.')
     except ValueError as e:
