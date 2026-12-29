@@ -1,5 +1,9 @@
 # Siege Gremlin changelog
 
+## v0.7.2 — Rank alert simplification
+
+Subscribe/unsubscribe by account and platform, covering both ranked playlists. Startup adds missing playlist rows silently, preserving existing baselines and queued promotions. Limits count distinct profiles, and the list groups ranks by profile. If legacy playlist owners differ, a server manager must remove the combined subscription. No schema changes or additional scheduled API calls.
+
 ## v0.7.1 — Maintenance
 
 Organised tests, extracted match storage, shared match history URL construction, and updated documentation and ignored runtime files. No changes to commands, polling cadence, database schema or deployment entry point.

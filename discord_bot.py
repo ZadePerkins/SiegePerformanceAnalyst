@@ -35,6 +35,8 @@ class SiegeBot(discord.Client):
         if config_store.warning:
             print(config_store.warning, flush=True)
         await refresh_season_config()
+        upgraded = await asyncio.to_thread(alerts.upgrade_existing, DB)
+        print(f'Rank alerts: added {upgraded} missing playlist subscriptions.', flush=True)
         synced = await self.tree.sync()
         print(f'Synced {len(synced)} slash commands.')
         rank_alert_poll.start()
@@ -323,7 +325,6 @@ bot.tree.add_command(leaderboard)
 
 # Rank up notifications: a separate SQLite queue, shared API cache/cooldown.
 alert_lock = asyncio.Lock()
-ALERT_PLAYLISTS = [app_commands.Choice(name=v, value=k) for k, v in alerts.MODE_LABELS.items()]
 rankalerts = app_commands.Group(name='rankalerts', description='Subscribe to rank-up notifications', guild_only=True)
 
 
@@ -342,8 +343,8 @@ async def rankalerts_channel(interaction: discord.Interaction, channel: TextChan
 
 
 @rankalerts.command(name='subscribe', description='Track rank promotions for a Ubisoft player')
-@app_commands.choices(platform=PLATFORM_CHOICES, playlist=ALERT_PLAYLISTS)
-async def rankalerts_subscribe(interaction: discord.Interaction, username: str, platform: str='pc', playlist: str='solo'):
+@app_commands.choices(platform=PLATFORM_CHOICES)
+async def rankalerts_subscribe(interaction: discord.Interaction, username: str, platform: str='pc'):
     await interaction.response.defer(thinking=True, ephemeral=True)
     try:
         if not await asyncio.to_thread(alerts.get_channel, DB, interaction.guild_id):
@@ -356,14 +357,12 @@ async def rankalerts_subscribe(interaction: discord.Interaction, username: str, 
         async with alert_lock:
             config = config_store.get()
             season = config['constants']['slugs']['current_season']
-            baseline = alerts.snapshot(p, config, season, playlist)
-            added = await asyncio.to_thread(alerts.subscribe, DB, interaction.guild_id, p, playlist,
-                                           interaction.user.id, season, baseline)
+            added = await asyncio.to_thread(alerts.subscribe, DB, interaction.guild_id, p,
+                                           interaction.user.id, season, config)
         if not added:
-            message = 'This player and playlist are already monitored in this server.'
+            message = 'This player is already monitored for Solo / Duo and Flex.'
         else:
-            rank = f"{baseline['name']} ({baseline['rp']:,} RP)" if baseline else 'Awaiting first valid rank'
-            message = f"Tracking **{p['username']}** · {PLATFORMS[platform]} · {alerts.MODE_LABELS[playlist]}\nCurrent rank: {rank}\nI’ll notify this server of future promotions."
+            message = f"Tracking **{p['username']}** · {PLATFORMS[platform]} · Solo / Duo and Flex.\nI’ll notify this server of future promotions."
         await interaction.followup.send(message, allowed_mentions=discord.AllowedMentions.none())
     except (LookupErrorMessage, ValueError) as e:
         await interaction.followup.send(str(e), allowed_mentions=discord.AllowedMentions.none())
@@ -373,13 +372,13 @@ async def rankalerts_subscribe(interaction: discord.Interaction, username: str, 
 
 
 @rankalerts.command(name='unsubscribe', description='Stop tracking a player in this server')
-@app_commands.choices(platform=PLATFORM_CHOICES, playlist=ALERT_PLAYLISTS)
-async def rankalerts_unsubscribe(interaction: discord.Interaction, username: str, platform: str='pc', playlist: str='solo'):
+@app_commands.choices(platform=PLATFORM_CHOICES)
+async def rankalerts_unsubscribe(interaction: discord.Interaction, username: str, platform: str='pc'):
     await interaction.response.defer(ephemeral=True)
     try:
         async with alert_lock:
             removed = await asyncio.to_thread(alerts.unsubscribe, DB, interaction.guild_id, normalize_username(username), platform,
-                                              playlist, interaction.user.id, interaction.permissions.manage_guild)
+                                              interaction.user.id, interaction.permissions.manage_guild)
         await interaction.followup.send('Rank alert removed.' if removed else 'No matching rank alert found.')
     except ValueError as e:
         await interaction.followup.send(str(e))
@@ -394,10 +393,18 @@ async def rankalerts_list(interaction: discord.Interaction):
     if not rows:
         e.description += '\nNo players subscribed. Use /rankalerts subscribe.'
     current_season, _ = season_info()
+    grouped = {}
     for row in rows:
-        rank = json.loads(row['baseline']) if row['baseline'] and row['season'] == current_season else None
-        e.add_field(name=f"{row['username']} · {PLATFORMS[row['platform']]}",
-                    value=f"{alerts.MODE_LABELS[row['playlist']]} · {rank['name'] if rank else 'Awaiting rank'}", inline=False)
+        grouped.setdefault(row['profile_id'], {})[row['playlist']] = row
+    for modes in grouped.values():
+        player = next(iter(modes.values()))
+        lines = []
+        for mode, label in alerts.MODE_LABELS.items():
+            row = modes.get(mode)
+            rank = json.loads(row['baseline']) if row and row['baseline'] and row['season'] == current_season else None
+            lines.append(f"{label} · {rank['name'] if rank else 'Awaiting rank'}")
+        e.add_field(name=f"{player['username']} · {PLATFORMS[player['platform']]}",
+                    value='\n'.join(lines), inline=False)
     e.set_footer(text=f'{current_season} · Checks every 1–2 hours · API availability permitting')
     await interaction.followup.send(embed=e, allowed_mentions=discord.AllowedMentions.none())
 

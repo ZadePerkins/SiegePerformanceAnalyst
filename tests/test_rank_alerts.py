@@ -26,8 +26,8 @@ class RankAlertsTest(unittest.TestCase):
 
     def subscribe(self, p=None, mode='solo', guild=1):
         p = p or self.profile()
-        self.assertTrue(a.subscribe(self.db, guild, p, mode, 11, self.season, a.snapshot(p, self.config, self.season, mode)))
-        return a.subscriptions(self.db, guild)[-1]['id']
+        a.subscribe(self.db, guild, p, 11, self.season, self.config)
+        return next(r['id'] for r in a.subscriptions(self.db, guild) if r['profile_id'] == p['id'] and r['playlist'] == mode)
 
     def observe(self, sid, p, season=None):
         return a.observe(self.db, sid, p, self.config, season or self.season)
@@ -96,22 +96,70 @@ class RankAlertsTest(unittest.TestCase):
 
     def test_permissions_and_removal(self):
         sid = self.subscribe()
-        self.assertFalse(a.subscribe(self.db, 1, self.profile(), 'solo', 12, self.season, None))
+        self.assertFalse(a.subscribe(self.db, 1, self.profile(), 12, self.season, self.config))
         with self.assertRaises(ValueError):
-            a.unsubscribe(self.db, 1, 'TestPlayer', 'pc', 'solo', 12)
+            a.unsubscribe(self.db, 1, 'TestPlayer', 'pc', 12)
         self.assertTrue(self.observe(sid, self.profile('v7-emerald-v', 3520)))
         a.set_channel(self.db, 1, 22)
         self.assertEqual(a.pending(self.db)[0]['channel_id'], '22')
-        self.assertTrue(a.unsubscribe(self.db, 1, 'testplayer', 'pc', 'solo', 12, manager=True))
+        self.assertTrue(a.unsubscribe(self.db, 1, 'testplayer', 'pc', 12, manager=True))
         self.assertEqual(a.pending(self.db), [])
 
     def test_guild_isolation(self):
         self.subscribe()
         a.set_channel(self.db, 2, 20)
         self.subscribe(guild=2)
-        self.assertEqual(len(a.subscriptions(self.db)), 2)
-        self.assertEqual(len(a.subscriptions(self.db, 1)), 1)
+        self.assertEqual(len(a.subscriptions(self.db)), 4)
+        self.assertEqual(len(a.subscriptions(self.db, 1)), 2)
         self.assertEqual(a.get_channel(self.db, 2), '20')
+
+    def test_both_modes_promote_independently(self):
+        p = self.profile()
+        self.assertTrue(a.subscribe(self.db, 1, p, 11, self.season, self.config))
+        rows = {r['playlist']: r for r in a.subscriptions(self.db)}
+        self.assertEqual(set(rows), {'solo', 'flex'})
+        self.assertFalse(a.subscribe(self.db, 1, p, 11, self.season, self.config))
+        p = self.profile('v7-emerald-v', 3520)
+        p['ranked_season_records'][self.season] = {'rank':'v7-platinum-v','rank_points':3010}
+        for row in rows.values():
+            self.assertTrue(self.observe(row['id'], p))
+        self.assertEqual({json.loads(e['payload'])['playlist'] for e in a.pending(self.db)}, {'solo', 'flex'})
+        self.assertTrue(a.unsubscribe(self.db, 1, 'TestPlayer','pc',11))
+        self.assertEqual(a.subscriptions(self.db), [])
+        self.assertEqual(a.pending(self.db), [])
+
+    def test_upgrade_preserves_baseline_queue_and_silent_first_observation(self):
+        sid = self.subscribe()
+        self.assertTrue(self.observe(sid, self.profile('v7-emerald-v', 3520)))
+        with a.database(self.db) as c:
+            c.execute("DELETE FROM rank_alert_subscriptions WHERE playlist='flex'")
+        previous = a.subscriptions(self.db)[0]
+        queue = a.pending(self.db)
+        self.assertEqual(a.upgrade_existing(self.db), 1)
+        self.assertEqual(a.upgrade_existing(self.db), 0)
+        rows = {r['playlist']:r for r in a.subscriptions(self.db)}
+        self.assertEqual(rows['solo'], previous)
+        self.assertEqual(a.pending(self.db), queue)
+        self.assertIsNone(rows['flex']['baseline'])
+        self.assertFalse(self.observe(rows['flex']['id'], self.profile()))
+        self.assertEqual(a.pending(self.db), queue)
+
+    def test_limit_counts_accounts_not_modes(self):
+        for i in range(a.LIMIT):
+            p = dict(self.profile(), id=f'p{i}')
+            self.assertTrue(a.subscribe(self.db, 1, p, 11, self.season, self.config))
+        self.assertEqual(len(a.subscriptions(self.db)), 2*a.LIMIT)
+        with self.assertRaises(ValueError):
+            a.subscribe(self.db, 1, dict(self.profile(), id='extra'), 11, self.season, self.config)
+
+    def test_different_legacy_owners_require_manager_for_combined_removal(self):
+        self.subscribe()
+        with a.database(self.db) as c:
+            c.execute("UPDATE rank_alert_subscriptions SET owner_id='12' WHERE playlist='flex'")
+        with self.assertRaises(ValueError):
+            a.unsubscribe(self.db, 1, 'TestPlayer','pc',11)
+        self.assertTrue(a.unsubscribe(self.db, 1, 'TestPlayer','pc',11,manager=True))
+        self.assertFalse(a.subscriptions(self.db))
 
 
 if __name__ == '__main__':

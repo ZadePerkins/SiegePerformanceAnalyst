@@ -55,26 +55,42 @@ def get_channel(db, guild):
         return row[0] if row else None
 
 
-def subscribe(db, guild, profile, mode, owner, season, baseline):
+def upgrade_existing(db):
+    """Add a silent baseline for missing modes; preserve all existing rows and queue IDs."""
     with database(db) as c:
         c.execute('BEGIN IMMEDIATE')
-        if not c.execute('SELECT 1 FROM rank_alert_channels WHERE guild_id=?', (str(guild),)).fetchone():
+        return c.execute("""INSERT OR IGNORE INTO rank_alert_subscriptions
+            (guild_id, profile_id, username, platform, playlist, owner_id, season, baseline)
+            SELECT guild_id, profile_id, username, platform,
+                CASE playlist WHEN 'solo' THEN 'flex' ELSE 'solo' END,
+                owner_id, season, NULL
+            FROM rank_alert_subscriptions WHERE playlist IN ('solo', 'flex')""").rowcount
+
+
+def subscribe(db, guild, profile, owner, season, config):
+    """Subscribe an account to both modes in one transaction."""
+    with database(db) as c:
+        c.execute('BEGIN IMMEDIATE')
+        guild, pid = str(guild), str(profile['id'])
+        if not c.execute('SELECT 1 FROM rank_alert_channels WHERE guild_id=?', (guild,)).fetchone():
             raise ValueError('A server manager must set /rankalerts channel first.')
-        pid = str(profile['id'])
-        if c.execute('SELECT 1 FROM rank_alert_subscriptions WHERE guild_id=? AND profile_id=? AND playlist=?',
-                     (str(guild), pid, mode)).fetchone():
-            return False
-        if c.execute('SELECT COUNT(*) FROM rank_alert_subscriptions WHERE guild_id=?', (str(guild),)).fetchone()[0] >= LIMIT:
-            raise ValueError(f'This server is limited to {LIMIT} rank alert subscriptions.')
+        existing = c.execute('SELECT playlist, owner_id FROM rank_alert_subscriptions WHERE guild_id=? AND profile_id=?',
+                             (guild, pid)).fetchall()
+        if not existing and c.execute('SELECT COUNT(DISTINCT profile_id) FROM rank_alert_subscriptions WHERE guild_id=?', (guild,)).fetchone()[0] >= LIMIT:
+            raise ValueError(f'This server is limited to {LIMIT} monitored profiles.')
         if not c.execute('SELECT 1 FROM rank_alert_subscriptions WHERE profile_id=?', (pid,)).fetchone():
             if c.execute('SELECT COUNT(DISTINCT profile_id) FROM rank_alert_subscriptions').fetchone()[0] >= LIMIT:
                 raise ValueError('The bot has reached its monitored profile limit.')
-        c.execute('''INSERT INTO rank_alert_subscriptions
-            (guild_id, profile_id, username, platform, playlist, owner_id, season, baseline)
-            VALUES (?,?,?,?,?,?,?,?)''',
-                  (str(guild), pid, profile['username'], profile['platform'], mode, str(owner),
-                   season, json.dumps(baseline) if baseline is not None else None))
-        return True
+        owner = existing[0]['owner_id'] if existing else str(owner)
+        added = 0
+        for mode in MODES:
+            baseline = snapshot(profile, config, season, mode)
+            added += c.execute("""INSERT OR IGNORE INTO rank_alert_subscriptions
+                (guild_id, profile_id, username, platform, playlist, owner_id, season, baseline)
+                VALUES (?,?,?,?,?,?,?,?)""",
+                (guild, pid, profile['username'], profile['platform'], mode, owner,
+                 season, json.dumps(baseline) if baseline is not None else None)).rowcount
+        return bool(added)
 
 
 def subscriptions(db, guild=None):
@@ -85,16 +101,23 @@ def subscriptions(db, guild=None):
         return [dict(r) for r in rows]
 
 
-def unsubscribe(db, guild, username, platform, mode, owner, manager=False):
+def unsubscribe(db, guild, username, platform, owner, manager=False):
     with database(db) as c:
-        row = c.execute('''SELECT id, owner_id FROM rank_alert_subscriptions
-            WHERE guild_id=? AND username=? COLLATE NOCASE AND platform=? AND playlist=?''',
-                        (str(guild), username.strip(), platform, mode)).fetchone()
-        if not row:
+        c.execute('BEGIN IMMEDIATE')
+        rows = c.execute("""SELECT id, owner_id, profile_id FROM rank_alert_subscriptions
+            WHERE guild_id=? AND username=? COLLATE NOCASE AND platform=?""",
+            (str(guild), username.strip(), platform)).fetchall()
+        if not rows:
             return False
-        if not manager and row['owner_id'] != str(owner):
-            raise ValueError('Only the subscriber or a server manager can remove this alert.')
-        c.execute('DELETE FROM rank_alert_subscriptions WHERE id=?', (row['id'],))
+        ids = {row['profile_id'] for row in rows}
+        if len(ids) != 1:
+            raise ValueError('Multiple profiles match that name; cannot safely remove.')
+        pid = ids.pop()
+        rows = c.execute('SELECT id, owner_id FROM rank_alert_subscriptions WHERE guild_id=? AND profile_id=?',
+                         (str(guild), pid)).fetchall()
+        if not manager and any(row['owner_id'] != str(owner) for row in rows):
+            raise ValueError('Only the subscriber or a server manager can remove these alerts. If modes have different subscribers, ask a server manager.')
+        c.execute('DELETE FROM rank_alert_subscriptions WHERE guild_id=? AND profile_id=?', (str(guild), pid))
         return True
 
 

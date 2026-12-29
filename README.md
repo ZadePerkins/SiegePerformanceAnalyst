@@ -1,12 +1,12 @@
 # Siege Gremlin
 
-Rainbow Six Siege Discord statistics bot powered by Stats.cc (v0.7.1).
+Rainbow Six Siege Discord statistics bot powered by Stats.cc (v0.7.2).
 
 ## Commands
 
 - `/stats`, `/matches`, `/trends`, `/compare`: ranked performance.
 - `/leaderboard`: server rankings.
-- `/rankalerts`: channel, subscribe, unsubscribe and list.
+- `/rankalerts`: channel, subscribe, unsubscribe and list. One subscription per profile monitors both Solo / Duo and Flex automatically.
 - `/apiusage`, `/ping`: quota and connectivity.
 
 ## Setup and tests
