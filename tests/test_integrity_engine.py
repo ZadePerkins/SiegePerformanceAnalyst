@@ -7,7 +7,7 @@ from contextlib import closing
 from uuid import UUID
 
 from integrity_backfill import connect, initialise, discover, commit_match, digest, STEPS
-from integrity_engine import export_baseline, load_baseline, percentile, account_signal, review_latest, public_report, LiveReference, report_fields, match_page_url, account_context, format_history_diagnostic
+from integrity_engine import export_baseline, load_baseline, percentile, account_signal, review_latest, public_report, LiveReference, report_fields, match_page_url, account_context, format_history_diagnostic, pooled_ranked_stats
 
 
 def uid(i): return str(UUID(int=i))
@@ -132,7 +132,7 @@ class IntegrityEngineTests(unittest.TestCase):
             self.assertFalse(r["notify"])
             self.assertTrue(r["account_descriptive_only"])
             fields=dict(report_fields(r))
-            self.assertIn("Older Flex context",fields["Coverage notes"])
+            self.assertIn("pool Flex and Solo/Duo",fields["Coverage notes"])
             self.assertNotIn("unresolved_ranked",str(fields))
             merged,_=live.read(b,digest(api.mid))
             reference=merged["groups"]["unresolved_ranked"]["account_metrics"]
@@ -151,7 +151,7 @@ class IntegrityEngineTests(unittest.TestCase):
         self.assertIn("without observed prior ranked records",fields["Coverage notes"])
         self.assertIn("High stats; prior history unavailable: **5/5**",fields["Season indicators"])
         self.assertNotIn("limited_history_high_stats",r["indicators"])
-        self.assertEqual(fields["Opponent season K/D"],"2.00 median")
+        self.assertEqual(fields["Opponent season K/D"],"2.00 median (both queues)")
 
     def test_same_queue_preferred_and_current_sample_required(self):
         api=FakeAPI(queue="ranked-solo")
@@ -208,12 +208,82 @@ class IntegrityEngineTests(unittest.TestCase):
         self.assertNotIn("historical_kd_jump",a["checks"])
 
     def test_current_flex_not_counted_as_prior_history(self):
-        p={"platform":"pc","season_mode_records":{"s":{"ranked-solo-bomb":{"matches":12,"kd":2.2},
+        p={"platform":"pc","season_mode_records":{"s":{"ranked-solo-bomb":{"matches":12,"kills":44,"deaths":20},
                                                         "ranked-bomb":{"matches":200,"kills":1000,"deaths":500}}}}
         a=account_context(p,"s","ranked-solo",{},account_signal(p,"s","ranked-solo",{}))
         self.assertTrue(a["history_unavailable"])
         self.assertTrue(a["checks"]["high_stats_history_unavailable"])
         self.assertNotIn("limited_history_high_stats",a["checks"])
+
+    def test_pool_uses_total_kills_deaths_and_games(self):
+        r=pooled_ranked_stats([{"matches":10,"kills":60,"deaths":20},
+                              {"matches":90,"kills":300,"deaths":300}])
+        self.assertEqual(r["games"],100)
+        self.assertAlmostEqual(r["kd"],360/320)
+        self.assertAlmostEqual(r["kpm"],3.6)
+        # No invented deaths when one of two rows only supplies a K/D ratio.
+        r=pooled_ranked_stats([{"matches":10,"kd":2,"kpm":5},
+                              {"matches":90,"kills":450,"deaths":450}])
+        self.assertIsNone(r["kd"])
+        self.assertEqual(r["kpm"],5)
+
+    def test_pooled_context_uses_both_queues_and_rank_history(self):
+        p={"platform":"pc","season_mode_records":{
+            "s":{"ranked-solo-bomb":{"matches":5,"kills":20,"deaths":10},
+                 "ranked-bomb":{"matches":20,"kills":100,"deaths":50}},
+            "old":{"ranked-bomb":{"matches":100,"kills":400,"deaths":400}}},
+            "ranked_season_records":{"old":{"max_rank":"gold"}},
+            "ranked_solo_season_records":{"s":{"max_rank":"diamond"}}}
+        ranks={"gold":{"tier":"gold"},"diamond":{"tier":"diamond"}}
+        full=account_signal(p,"s","ranked-solo",ranks)
+        self.assertIsNone(full["index"])
+        a=account_context(p,"s","ranked-solo",ranks,full)
+        self.assertEqual(a["current_games"],25)
+        self.assertEqual(a["observed_prior"],100)
+        self.assertEqual(a["current_kd"],2)
+        self.assertTrue(a["checks"]["historical_kd_jump"])
+        self.assertTrue(a["checks"]["peak_rank_jump"])
+        self.assertFalse(a["checks"]["limited_history_high_stats"])
+        self.assertFalse(a["early_season"])
+
+    def test_prior_rank_without_counts_is_not_low_history(self):
+        p={"platform":"pc","season_mode_records":{"s":{"ranked-bomb":{"matches":15,"kd":2,"kpm":8}}},
+            "ranked_season_records":{"old":{"max_rank":"gold"}}}
+        ranks={"gold":{"tier":"gold"}}
+        a=account_context(p,"s","ranked",ranks,account_signal(p,"s","ranked",ranks))
+        self.assertFalse(a["history_unavailable"])
+        self.assertTrue(a["history_volume_unknown"])
+        self.assertTrue(a["checks"]["high_stats_history_volume_unknown"])
+        self.assertNotIn("limited_history_high_stats",a["checks"])
+
+    def test_four_profile_diagnostic_shape_with_pooled_history(self):
+        api=FakeAPI(queue="ranked-solo")
+        api.detail["profiles"][-1]["hidden"]=True
+        for i,pid in enumerate(api.ids[:4]):
+            p=api.data[pid]
+            p["season_mode_records"]["s"]={
+                "ranked-solo-bomb":{"matches":15 if i<2 else 40,"kills":80,"deaths":60},
+                "ranked-bomb":{"matches":35,"kills":150,"deaths":100}}
+            if i<3:
+                p["season_mode_records"]["old"]={"ranked-bomb":{"matches":1560+i,"kills":6000,"deaths":6000}}
+                p["ranked_season_records"]={"old":{"max_rank":"gold"}}
+            else:
+                p["season_mode_records"].pop("old")
+        with tempfile.TemporaryDirectory() as folder:
+            live=LiveReference(Path(folder)/"live.sqlite")
+            b=baseline("unresolved_ranked")
+            r=asyncio.run(review_latest(api,api.seed,"s","ranked-solo",b,{"gold":{"tier":"gold"}},live_reference=live))
+            self.assertEqual(len(api.calls),3)
+            self.assertEqual(r["context_profiles"],4)
+            self.assertEqual(r["context_history_n"],3)
+            self.assertEqual(r["context_prior_games"],4683)
+            self.assertEqual(r["context_prior_profiles"],3)
+            self.assertEqual(r["unknown_history_profiles"],1)
+            self.assertEqual(r["context_version"],2)
+            self.assertFalse(r["notify"])
+            self.assertIn("4,683",dict(report_fields(r))["Prior ranked games"])
+            merged,_=live.read(b,digest(api.mid))
+            self.assertNotIn("pooled_kd_delta",merged["groups"]["unresolved_ranked"].get("account_metrics",{}))
 
     def test_private_history_diagnostics_distinguish_returned_and_usable(self):
         api=FakeAPI(queue="ranked-solo")

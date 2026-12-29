@@ -1,4 +1,4 @@
-# Gremlin Integrity v0.8.6 — historical API coverage diagnostics
+# Gremlin Integrity v0.8.7 — all-ranked account context
 
 This update introduces the anonymous, opt-in match anomaly workflow. It is **not a cheating
 classifier** and does not label individual people. No ban probability, public accusation,
@@ -198,3 +198,19 @@ season observations are summed across profiles and are not unique people or seas
 A row exclusion counts the first failed eligibility condition. Paste the aggregate
 output to diagnose whether the source or parsing is limiting coverage. Normal
 reviews retain v0.8.5 partial-data presentation. No existing data is migrated.
+
+## All-ranked account context (v0.8.7)
+
+Diagnostics showed extensive older Flex data but no previous Solo/Duo seasons.
+Normal account context now pools current and prior observed games separately
+across both queues before applying the 10-current/20-prior descriptive gates.
+K/D uses total kills divided by total deaths; a sole published ratio can be
+used if raw counts are missing, but multiple incomplete ratios are not averaged.
+Kills/game uses summed kills over games, or match-weighted published KPM where
+necessary. Peak rank compares the best available current and prior ranked tier
+in either queue. The report includes total observed prior games and coverage.
+Missing counts, including seasons with rank records but no game counts, are not
+interpreted as low experience. Account context is cross-queue and provisional;
+differences between queue populations can explain changes. The original strict
+queue-specific comparisons, alert gate, learning histograms, match reference,
+privacy settings and API budget remain unchanged. No database migration.

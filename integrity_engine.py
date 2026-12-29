@@ -197,17 +197,54 @@ def account_signal(profile,season,queue,ranks,reference=None):
     return {"index":strength,"reasons":reasons,"metrics":metrics,"elevated":elevated,"method":method,"cross_queue":cross_queue}
 
 
+def pooled_ranked_stats(rows):
+    """Pool observed ranked records by actual counts, never average K/D ratios."""
+    played=[]
+    observed=False
+    for row in rows:
+        m=number(row.get("matches"))
+        if m is not None:
+            observed=True
+        if m:
+            played.append((m,row))
+    games=sum(m for m,_ in played)
+    kd=None
+    kpm=None
+    # Exact pooled K/D: ratio of total kills and deaths, not the mean of season ratios.
+    raw=[(number(row.get("kills")),number(row.get("deaths"))) for _,row in played]
+    if raw and all(k is not None and d is not None for k,d in raw):
+        kills=sum(k for k,_ in raw)
+        deaths=sum(d for _,d in raw)
+        if deaths>0:
+            kd=kills/deaths
+    # A single published ratio can be used as-is, without estimating missing counts.
+    if kd is None and len(played)==1:
+        kd=number(played[0][1].get("kd"))
+    contributions=[]
+    for m,row in played:
+        kills=number(row.get("kills"))
+        rate=number(row.get("kpm"))
+        if kills is not None:
+            contributions.append(kills)
+        elif rate is not None:
+            contributions.append(rate*m)
+    if games and len(contributions)==len(played):
+        kpm=sum(contributions)/games
+    return {"games":games,"observed":observed,"kd":kd,"kpm":kpm}
+
+
 def account_context(profile,season,queue,ranks,full):
-    """Independent, provisional account indicators; missing values never count as flags."""
+    """Account-level context across Flex and Solo/Duo; never used as alert evidence."""
     records=mapping(profile.get("season_mode_records"))
-    mode=MODE[queue]
-    current=mapping(mapping(records.get(season)).get(mode))
-    matches=number(current.get("matches"))
-    kills=number(current.get("kills"))
-    deaths=number(current.get("deaths"))
-    kd=kills/deaths if kills is not None and deaths else number(current.get("kd"))
-    kpm=kills/matches if kills is not None and matches else number(current.get("kpm"))
-    enough_current=matches is not None and matches>=MIN_CONTEXT_CURRENT
+    current_rows=[mapping(mapping(records.get(season)).get(mode)) for mode in MODE.values()]
+    prior_rows=[mapping(mapping(items).get(mode))
+                for slug,items in records.items() if slug!=season for mode in MODE.values()]
+    current=pooled_ranked_stats(current_rows)
+    prior=pooled_ranked_stats(prior_rows)
+    matches=current["games"]
+    kd=current["kd"]
+    kpm=current["kpm"]
+    enough_current=matches>=MIN_CONTEXT_CURRENT
     checks={}
     if enough_current and kd is not None:
         checks["high_season_kd"]=kd>=HIGH_SEASON_KD
@@ -217,70 +254,54 @@ def account_context(profile,season,queue,ranks,full):
     if level is not None and level>0:
         checks["low_level"]=level<LOW_LEVEL
 
-    # Count all observed prior ranked games across both queues, not just newer Solo/Duo.
-    # This is observed history, not account age or proof of a first season.
-    prior_counts=[number(mapping(mapping(items).get(m)).get("matches"))
-                  for slug,items in records.items() if slug!=season for m in MODE.values()]
-    observed_prior=sum(v for v in prior_counts if v is not None)
-    # A missing record is not proof that the account has no ranked history.
-    observed_history=any(v is not None for v in prior_counts)
-    # A current record plus an explicit prior record is enough to describe limited *observed* history.
-    if enough_current and observed_history and ("high_season_kd" in checks or "high_season_kpm" in checks):
-        checks["limited_history_high_stats"]=observed_prior<MIN_PRIOR and (
-            checks.get("high_season_kd",False) or checks.get("high_season_kpm",False))
-    elif enough_current and not observed_history and ("high_season_kd" in checks or "high_season_kpm" in checks):
-        # Unknown history + high performance: useful context, not an adverse finding.
-        checks["high_stats_history_unavailable"]=checks.get("high_season_kd",False) or checks.get("high_season_kpm",False)
-
-    # Compare available same-queue prior ranks independently of lifetime K/D completeness.
-    key="ranked_solo_season_records" if queue=="ranked-solo" else "ranked_season_records"
-    history=mapping(profile.get(key))
+    # Peak rank is an independent comparison across published ranked seasons.
     tiers={name:i for i,name in enumerate(("copper","bronze","silver","gold","platinum","emerald","diamond","champion"))}
     def tier(record):
         return tiers.get(mapping(ranks.get(mapping(record).get("max_rank"))).get("tier"))
-    old=[v for slug,rec in history.items() if slug!=season if (v:=tier(rec)) is not None]
-    now=tier(history.get(season))
-    if enough_current and now is not None and old:
-        checks["peak_rank_jump"]=now-max(old)>=2
+    old=[]
+    now=[]
+    prior_rank_counts_missing=False
+    for key,mode in (("ranked_season_records",MODE["ranked"]),("ranked_solo_season_records",MODE["ranked-solo"])):
+        for slug,rec in mapping(profile.get(key)).items():
+            value=tier(rec)
+            if value is None:
+                continue
+            if slug==season:
+                now.append(value)
+            else:
+                old.append(value)
+                row=mapping(mapping(records.get(slug)).get(mode))
+                if not number(row.get("matches")):
+                    prior_rank_counts_missing=True
+    observed_history=prior["observed"] or bool(old)
+    # If peak ranks exist but counts do not, history is present but its volume is unknown.
+    enough_volume_info=prior["observed"] and not prior_rank_counts_missing
+    if enough_current and ("high_season_kd" in checks or "high_season_kpm" in checks):
+        high=checks.get("high_season_kd",False) or checks.get("high_season_kpm",False)
+        if enough_volume_info:
+            checks["limited_history_high_stats"]=prior["games"]<MIN_PRIOR and high
+        elif not observed_history:
+            checks["high_stats_history_unavailable"]=high
+        else:
+            checks["high_stats_history_volume_unknown"]=high
+    if enough_current and now and old:
+        checks["peak_rank_jump"]=max(now)-max(old)>=2
 
-    # Partial historical comparisons have separate coverage and never train the
-    # existing >=25 current / >=60 prior empirical distribution.
-    cross_queue=bool(full.get("cross_queue"))
-    if full.get("index") is not None:
-        # Use the full comparison's heuristic changes for interpretable reasons,
-        # while retaining its empirical score internally for the existing alert gate.
-        checks["historical_kd_jump"]="historical_kd_jump" in full["reasons"]
-        checks["historical_kpm_jump"]="historical_kpm_jump" in full["reasons"]
-        checks["full_historical_change"]=bool(full.get("elevated"))
-    elif enough_current:
-        def prior(selected):
-            result=[]
-            for slug,items in records.items():
-                if slug==season:
-                    continue
-                row=mapping(mapping(items).get(selected))
-                m,k,d=(number(row.get(k)) for k in ("matches","kills","deaths"))
-                if m and k is not None and d:
-                    result.append((m,k,d))
-            return result
-        rows=prior(mode)
-        if queue=="ranked-solo" and sum(x[0] for x in rows)<MIN_CONTEXT_PRIOR:
-            fallback=prior(MODE["ranked"])
-            if sum(x[0] for x in fallback)>=MIN_CONTEXT_PRIOR:
-                rows=fallback
-                cross_queue=True
-        total=sum(x[0] for x in rows)
-        if total>=MIN_CONTEXT_PRIOR:
-            prev_kd=sum(x[1] for x in rows)/sum(x[2] for x in rows)
-            prev_kpm=sum(x[1] for x in rows)/total
-            if kd is not None and prev_kd>0:
-                checks["historical_kd_jump"]=kd-prev_kd>=.4 and kd>=1.4*prev_kd
-            if kpm is not None and prev_kpm>0:
-                checks["historical_kpm_jump"]=kpm-prev_kpm>=1.5 and kpm>=1.3*prev_kpm
-    return {"checks":checks,"cross_queue":cross_queue,
-            "early_season":matches is not None and 0<matches<MIN_CONTEXT_CURRENT,
+    # Descriptive only: use both queues before applying the sample gate.
+    # Keep these changes out of the existing same-queue histograms and alert path.
+    if enough_current and prior["games"]>=MIN_CONTEXT_PRIOR:
+        prev_kd=prior["kd"]
+        prev_kpm=prior["kpm"]
+        if kd is not None and prev_kd is not None and prev_kd>0:
+            checks["historical_kd_jump"]=kd-prev_kd>=.4 and kd>=1.4*prev_kd
+        if kpm is not None and prev_kpm is not None and prev_kpm>0:
+            checks["historical_kpm_jump"]=kpm-prev_kpm>=1.5 and kpm>=1.3*prev_kpm
+    return {"checks":checks,"cross_queue":True,
+            "early_season":current["observed"] and 0<matches<MIN_CONTEXT_CURRENT,
             "history_unavailable":not observed_history,
-            "observed_prior":observed_prior if observed_history else None}
+            "observed_prior":prior["games"] if prior["observed"] else None,
+            "current_games":matches,"current_kd":kd,"current_kpm":kpm,
+            "history_volume_unknown":observed_history and not enough_volume_info}
 
 
 def history_diagnostic(profile,season,queue,ranks,full):
@@ -576,6 +597,9 @@ async def review_match(api,seed,season,queue,baseline,ranks,h,previous_digest=No
     context_history_n=0
     context_history_changes=0
     context_cross_queue=0
+    context_prior_games=0
+    context_prior_profiles=0
+    history_volume_unknown=0
     diagnostic_counts=Counter()
     season_kds=[]
     reasons=Counter()
@@ -595,6 +619,10 @@ async def review_match(api,seed,season,queue,baseline,ranks,h,previous_digest=No
         early_season_profiles+=int(context["early_season"])
         unknown_history_profiles+=int(context["history_unavailable"])
         context_cross_queue+=int(context["cross_queue"])
+        history_volume_unknown+=int(context["history_volume_unknown"])
+        if context["observed_prior"] is not None:
+            context_prior_profiles+=1
+            context_prior_games+=context["observed_prior"]
         historical_keys=("historical_kd_jump","historical_kpm_jump","peak_rank_jump","full_historical_change")
         if any(k in checks for k in historical_keys):
             context_history_n+=1
@@ -603,14 +631,8 @@ async def review_match(api,seed,season,queue,baseline,ranks,h,previous_digest=No
             indicator_coverage[k]+=1
             if flag:
                 indicator_flags[k]+=1
-        current=mapping(mapping(mapping(p.get("season_mode_records")).get(season)).get(MODE[queue]))
-        current_kd=number(current.get("kd"))
-        current_kills=number(current.get("kills"))
-        current_deaths=number(current.get("deaths"))
-        if current_kd is None and current_kills is not None and current_deaths:
-            current_kd=current_kills/current_deaths
-        if current_kd is not None and (number(current.get("matches")) or 0)>0:
-            season_kds.append(current_kd)
+        if context["current_kd"] is not None and context["current_games"]>=MIN_CONTEXT_CURRENT:
+            season_kds.append(context["current_kd"])
         if a["index"] is not None:
             if a.get("cross_queue"):
                 cross_queue_accounts+=1
@@ -649,7 +671,10 @@ async def review_match(api,seed,season,queue,baseline,ranks,h,previous_digest=No
             "account_descriptive_only":not account_supported or cohort=="unresolved_ranked" or cross_queue_accounts>0,
             "cross_queue_accounts":cross_queue_accounts,
             "history_coverage":dict(coverage),
-            "context_version":1,
+            "context_version":2,
+            "context_prior_games":context_prior_games,
+            "context_prior_profiles":context_prior_profiles,
+            "history_volume_unknown":history_volume_unknown,
             "context_profiles":context_profiles,
             "context_history_n":context_history_n,
             "context_history_changes":context_history_changes,
@@ -708,7 +733,7 @@ def report_fields(r):
     """Short, aggregate-only display shared by manual and automatic reviews."""
     if r.get("status")!="reviewed":
         return [("Integrity review","No completed ranked match available.")]
-    if r.get("context_version")==1:
+    if r.get("context_version") in (1,2):
         return context_report_fields(r)
     n=r.get("account_evidence_n",0)
     changes=r.get("historical_change_count")
@@ -756,9 +781,12 @@ def context_report_fields(r):
     changes=r["context_history_changes"]
     profiles=r["context_profiles"]
     indicators=r["indicators"]
+    pooled=r.get("context_version")==2
     fields=[("Accounts reviewed",f"**{profiles}/5** profiles available"),
             ("Historical comparison",f"**{changes}/{n}** showed changes meeting the experimental rules." if n
                 else "No comparable historical records yet.")]
+    if pooled and r.get("context_prior_profiles"):
+        fields.append(("Prior ranked games",f"**{r['context_prior_games']:,.0f}** observed across {r['context_prior_profiles']} profiles"))
     if n:
         details=[]
         for key,label in (("historical_kd_jump","K/D increase"),("historical_kpm_jump","Kills/game increase"),("peak_rank_jump","Peak rank +2 tiers")):
@@ -766,19 +794,20 @@ def context_report_fields(r):
                 item=indicators[key]
                 details.append(f"{label}: **{item['count']}/{item['assessed']}**")
         if details:
-            label,value=fields[-1]
-            fields[-1]=(label,value+"\n"+" · ".join(details))
+            label,value=fields[1]
+            fields[1]=(label,value+"\n"+" · ".join(details))
     present=[]
     for key,label in (("high_season_kd",f"Season K/D ≥{HIGH_SEASON_KD:g}"),
                       ("high_season_kpm",f"Kills/game ≥{HIGH_SEASON_KPM:g}"),
                       ("limited_history_high_stats","Limited observed history + high stats"),
-                      ("high_stats_history_unavailable","High stats; prior history unavailable")):
+                      ("high_stats_history_unavailable","High stats; prior history unavailable"),
+                      ("high_stats_history_volume_unknown","High stats; prior game count incomplete")):
         if key in indicators:
             item=indicators[key]
             present.append(f"{label}: **{item['count']}/{item['assessed']}**")
     fields.append(("Season indicators","\n".join(present) if present else "Not enough current games for seasonal thresholds."))
     if r.get("season_kd_median") is not None:
-        fields.append(("Opponent season K/D",f"{r['season_kd_median']:.2f} median"))
+        fields.append(("Opponent season K/D",f"{r['season_kd_median']:.2f} median"+(" (both queues)" if pooled else "")))
     if "low_level" in indicators:
         item=indicators["low_level"]
         fields.append(("Account experience (context)",f"Level below {LOW_LEVEL}: **{item['count']}/{item['assessed']}**"))
@@ -790,7 +819,11 @@ def context_report_fields(r):
         notes.append(f"{r['early_season_profiles']} with fewer than {MIN_CONTEXT_CURRENT} current games.")
     if r["unknown_history_profiles"]:
         notes.append(f"{r['unknown_history_profiles']} without observed prior ranked records.")
-    if r["context_cross_queue"]:
+    if pooled:
+        notes.append("Account indicators pool Flex and Solo/Duo; queue differences may affect comparisons.")
+        if r.get("history_volume_unknown"):
+            notes.append(f"{r['history_volume_unknown']} with incomplete historical game counts.")
+    elif r["context_cross_queue"]:
         notes.append(f"Older Flex context for {r['context_cross_queue']} Solo/Duo accounts.")
     if r.get("cohort")=="unresolved_ranked":
         notes.append("API queue mismatch affects match comparison.")
