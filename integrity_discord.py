@@ -10,7 +10,7 @@ import discord
 from discord import app_commands
 from integrity_engine import LiveReference, load_baseline, review_latest, format_report
 from match_monitor import match_count
-from match_reviews import MatchReviews, install_match_commands
+from match_reviews import MatchReviews, install_match_commands, review_embed
 from stats_api import LookupErrorMessage, normalize_username
 
 QUEUES=("ranked-solo","ranked")
@@ -173,6 +173,8 @@ class IntegrityService:
 
 
 def embed_review(result,automatic=False):
+    if result.get("own_match"):
+        return review_embed({"basic":result["own_match"],"review":result})
     title="Unusual match statistics" if automatic else "Gremlin Integrity · match review"
     e=discord.Embed(title=title,description=format_report(result),color=0xD89E42 if automatic else 0x5865F2)
     e.set_footer(text="Research preview • Not proof of cheating • Stats.cc")
@@ -215,16 +217,17 @@ def install(bot,api,root,config_store,season_info,subscriptions):
 
     @group.command(name="review",description="Review unusual statistics in your last ranked match")
     @app_commands.choices(queue=[app_commands.Choice(name="Solo / Duo",value="ranked-solo"),app_commands.Choice(name="Flex",value="ranked")])
-    async def review_command(interaction: discord.Interaction,queue: str="ranked-solo"):
-        await interaction.response.defer(ephemeral=True,thinking=True)
+    @app_commands.describe(public="Show this review in the channel (default: only you)")
+    async def review_command(interaction: discord.Interaction,queue: str="ranked-solo",public: bool=False):
+        await interaction.response.defer(ephemeral=not public,thinking=True)
         try:
             result=await svc.manual(interaction,queue)
-            await interaction.followup.send(embed=embed_review(result),ephemeral=True,allowed_mentions=discord.AllowedMentions.none())
+            await interaction.followup.send(embed=embed_review(result),ephemeral=not public,allowed_mentions=discord.AllowedMentions.none())
         except (ValueError,LookupErrorMessage) as e:
-            await interaction.followup.send(str(e),ephemeral=True)
+            await interaction.followup.send("Review unavailable. Try privately for details." if public else str(e),ephemeral=not public)
         except Exception as e:
             print(f"Integrity command failed: {type(e).__name__}",flush=True)
-            await interaction.followup.send("Integrity review unavailable.",ephemeral=True)
+            await interaction.followup.send("Integrity review unavailable.",ephemeral=not public)
 
     install_match_commands(group,svc.match_reviews)
     bot.tree.add_command(group)
