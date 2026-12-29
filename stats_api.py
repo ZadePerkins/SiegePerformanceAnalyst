@@ -2,7 +2,7 @@
 import asyncio
 import time
 from collections import OrderedDict
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 
 def normalize_username(username: str) -> str:
@@ -199,6 +199,13 @@ class StatsAPI:
                     issues.append(str(e))
                     break
         return found, issues
+
+
+def match_history_path(profile_id, season, playlist, limit=20, before=None):
+    params = dict(season=season, playlist=playlist, limit=limit)
+    if before:
+        params['before'] = before
+    return '/profiles/' + quote(str(profile_id), safe='') + '/matches?' + urlencode(params)
 
 
 def next_poll_group(profile_ids, offset):

@@ -5,7 +5,7 @@ import asyncio
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import sqlite3
-from urllib.parse import quote, urlencode
+from stats_api import match_history_path
 
 MODES = {'ranked': 'ranked-bomb', 'ranked-solo': 'ranked-solo-bomb'}
 RECHECK = timedelta(hours=6)
@@ -73,10 +73,7 @@ class Monitor:
         found = {}
         previous = None
         for _ in range(MAX_PAGES):
-            params = dict(season=season, playlist=playlist, limit=PAGE_SIZE)
-            if before:
-                params['before'] = before
-            path = '/profiles/'+quote(pid,safe='')+'/matches?'+urlencode(params)
+            path = match_history_path(pid, season, playlist, PAGE_SIZE, before)
             data = await self.fetch(path, background=True)
             if not isinstance(data, list) or len(data) > PAGE_SIZE:
                 raise ValueError('Unexpected match history response')

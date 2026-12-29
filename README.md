@@ -1,49 +1,22 @@
-Siege Analyst
+# Siege Gremlin
 
-A Discord statistics and performance tracking bot for Rainbow Six Siege, powered by the Stats.cc API.
+Rainbow Six Siege Discord statistics bot powered by Stats.cc (v0.7.1).
 
-Features
+## Commands
 
-/stats — Season statistics
+- `/stats`, `/matches`, `/trends`, `/compare`: ranked performance.
+- `/leaderboard`: server rankings.
+- `/rankalerts`: channel, subscribe, unsubscribe and list.
+- `/apiusage`, `/ping`: quota and connectivity.
 
-/matches — Match history and persistent storage
+## Setup and tests
 
-/trends — Historical performance graphs
+Create a Python virtual environment, install `pip install -r requirements.txt`, and copy `.env.example` to `.env` with your own credentials. Run `python -m unittest discover -v` for offline tests, then `python discord_bot.py` to start the bot.
 
-/compare — Head-to-head player comparisons
+Hourly rank polling shares batches of up to ten profiles. Daily season refresh and quota safeguards remain enabled. Optional match discovery uses the same polling cycle; set `MATCH_MONITORING=true` only after confirming subscriber consent and provider permission. It does not perform integrity scoring. See CHANGELOG.md for limitations and historical setup details.
 
-/leaderboard — Server-specific player rankings
+## Deploy
 
-/ping — Bot connectivity
+Push tested changes to GitHub. On Oracle, stop `siege-analyst`, back up `matches.db`, pull with `git pull --ff-only`, and restart the service. Keep `.env`, database and cache files local. The entry point remains `discord_bot.py`.
 
-Technology
-
-Python
-
-Discord.py
-
-Stats.cc API
-
-SQLite
-
-Matplotlib
-
-Installation
-
-Install Python.
-
-Install dependencies using pip install -r requirements.txt.
-
-Configure the required environment variables in .env.
-
-Run python discord_bot.py.
-
-Project Status
-
-Version 0.1 — Early prototype.
-
-Currently focused on PC matchmaking statistics, player comparisons and historical performance tracking.
-
-Data Attribution
-
-Rainbow Six Siege statistics provided by Stats.cc.
+Data provided by Stats.cc. Historical release notes: [CHANGELOG.md](CHANGELOG.md).

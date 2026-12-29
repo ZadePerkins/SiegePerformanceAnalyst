@@ -9,7 +9,7 @@ from pathlib import Path
 
 from season_config import ConfigStore, season_info
 from stats_api import StatsAPI, LookupErrorMessage
-from test_stats_api import Response
+from tests.test_stats_api import Response
 
 
 class ConfigTests(unittest.TestCase):
@@ -19,7 +19,7 @@ class ConfigTests(unittest.TestCase):
         root = Path(self.temp.name)
         self.bundled = root / 'game_config.json'
         self.cache = root / 'game_config.cache.sqlite'
-        self.original = json.loads(Path(__file__).with_name('game_config.json').read_text(encoding='utf-8'))
+        self.original = json.loads((Path(__file__).resolve().parents[1] / 'game_config.json').read_text(encoding='utf-8'))
         self.bundled.write_text(json.dumps(self.original), encoding='utf-8')
         self.old, start = season_info(self.original)
         self.next = copy.deepcopy(self.original)

@@ -9,3 +9,6 @@ __pycache__/
 *.pem
 *.key
 !.env.example
+*.sqlite*
+*.db.backup-*
+SiegeGremlin-source.zip

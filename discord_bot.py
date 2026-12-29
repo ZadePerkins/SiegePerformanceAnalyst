@@ -1,19 +1,19 @@
-import asyncio
-import sqlite3
 import json
-from contextlib import closing
+import asyncio
 import os
 from pathlib import Path
-from urllib.parse import quote, urlencode
+from urllib.parse import quote
 import discord
 from discord import app_commands, TextChannel
 from discord.ext import tasks
 import rank_alerts as alerts
 from dotenv import load_dotenv
 import requests
-from stats_api import StatsAPI, LookupErrorMessage, next_poll_group, normalize_username
+from stats_api import StatsAPI, LookupErrorMessage, next_poll_group, normalize_username, match_history_path
 from api_budget import Budget
 from match_monitor import Monitor
+from match_storage import store_matches as persist_matches
+from functools import partial
 from season_report import build_report
 from season_config import ConfigStore, season_info as config_season_info
 
@@ -72,36 +72,8 @@ async def profile_for(username, platform='pc'):
         raise LookupErrorMessage('Stats.cc returned a different platform profile. Check the selected platform.')
     return p
 
-DB = Path(__file__).resolve().parent / 'matches.db'
-
-def store_matches(profile_id, data):
-    with closing(sqlite3.connect(DB, timeout=15)) as conn, conn:
-        conn.execute("""CREATE TABLE IF NOT EXISTS player_matches (
-            profile_id TEXT NOT NULL, match_id TEXT NOT NULL,
-            ended_at TEXT NOT NULL, data TEXT NOT NULL,
-            PRIMARY KEY(profile_id, match_id))""")
-        def save(m, pid):
-            s = m.get('player_summary') or {}
-            if not m.get('id') or not m.get('ended_at') or not pid:
-                return
-            if m.get('playlist') not in ('ranked','ranked-solo') or s.get('outcome') not in ('win','loss'):
-                return
-            if s.get('profile_id') and str(s['profile_id']) != str(pid):
-                return
-            conn.execute('INSERT OR IGNORE INTO player_matches VALUES (?,?,?,?)',
-                         (str(pid),str(m['id']),m['ended_at'],json.dumps(m)))
-        # Copy legacy records without changing the original table.
-        if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='matches'").fetchone():
-            for (raw,) in conn.execute('SELECT data FROM matches'):
-                m = json.loads(raw)
-                save(m,(m.get('player_summary') or {}).get('profile_id'))
-        before = conn.total_changes
-        for m in data:
-            save(m,profile_id)
-        added = conn.total_changes - before
-        total = conn.execute('SELECT COUNT(*) FROM player_matches WHERE profile_id=?',(str(profile_id),)).fetchone()[0]
-        rows = conn.execute('SELECT data FROM player_matches WHERE profile_id=? ORDER BY ended_at DESC, match_id DESC LIMIT 5',(str(profile_id),)).fetchall()
-        return [json.loads(r[0]) for r in rows], added, total
+DB = ROOT / 'matches.db'
+store_matches = partial(persist_matches, DB)
 
 
 def season_info():
@@ -114,11 +86,8 @@ async def sync_season(profile_id, playlists, season):
         before = None
         seen = set()
         for page in range(40):
-            params = dict(season=season, playlist=playlist, limit=20)
-            if before:
-                params['before'] = before
             try:
-                data = await fetch('/profiles/'+quote(str(profile_id),safe='')+'/matches?'+urlencode(params))
+                data = await fetch(match_history_path(profile_id, season, playlist, before=before))
                 if not isinstance(data,list):
                     raise LookupErrorMessage('Unexpected match history response.')
                 if not data:

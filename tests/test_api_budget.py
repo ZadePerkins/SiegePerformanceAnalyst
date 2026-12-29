@@ -4,7 +4,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from api_budget import Budget
 from stats_api import StatsAPI, LookupErrorMessage
-from test_stats_api import Response
+from tests.test_stats_api import Response
 
 
 class BudgetTests(unittest.TestCase):

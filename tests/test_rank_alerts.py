@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 import rank_alerts as a
 
-CONFIG_PATH = Path(__file__).with_name('game_config.json')
+CONFIG_PATH = Path(__file__).resolve().parents[1] / 'game_config.json'
 
 
 class RankAlertsTest(unittest.TestCase):
