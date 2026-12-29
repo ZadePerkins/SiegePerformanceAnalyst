@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 import requests
 from stats_api import StatsAPI, LookupErrorMessage, next_poll_group, normalize_username
 from api_budget import Budget
+from match_monitor import Monitor
 from season_report import build_report
 from season_config import ConfigStore, season_info as config_season_info
 
@@ -468,6 +469,10 @@ async def send_pending_rank_alerts():
 
 
 poll_offset = 0
+# Enable after confirming existing subscribers agree to match history monitoring
+# and the provider permits the use. No separate player list or commands.
+MATCH_MONITORING = os.getenv('MATCH_MONITORING', 'false').strip().lower() in ('1', 'true', 'yes')
+monitor = Monitor(DB, api.fetch, store_matches)
 
 
 @tasks.loop(hours=1)
@@ -495,6 +500,21 @@ async def rank_alert_poll():
             except Exception as e:
                 print(f'Rank alert check failed: {type(e).__name__}', flush=True)
         await send_pending_rank_alerts()
+        if MATCH_MONITORING:
+            for pid, p in profiles.items():
+                # Same roster and same profile batch; each subscribed profile
+                # is checked once for both ranked modes, even if in multiple guilds.
+                for playlist in ('ranked-solo', 'ranked'):
+                    try:
+                        added = await monitor.observe(p, season_info()[0], playlist)
+                        if added:
+                            print(f'Match monitoring: {added} new unique match(es).', flush=True)
+                    except LookupErrorMessage as e:
+                        print(f'Match monitoring deferred: {e}', flush=True)
+                        # All remaining work can wait until next hourly cycle.
+                        return
+                    except Exception as e:
+                        print(f'Match monitoring failed: {type(e).__name__}', flush=True)
     except Exception as e:
         print(f'Rank alert poll failed: {type(e).__name__}', flush=True)
 

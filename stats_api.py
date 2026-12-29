@@ -92,7 +92,7 @@ class StatsAPI:
                 raise LookupErrorMessage('Local API budget reserved for manual commands.' if background else 'Local API budget exhausted until UTC reset.')
         self.last_request = time.monotonic()
         kwargs = dict(headers={'x-api-key': self.key, 'Accept': 'application/json',
-                               'User-Agent': 'SiegePerformanceAnalyst/0.6'}, timeout=30)
+                               'User-Agent': 'SiegePerformanceAnalyst/0.7'}, timeout=30)
         if payload is not None:
             kwargs['json'] = payload
         try:
@@ -134,12 +134,12 @@ class StatsAPI:
             self.cache.clear()
             self.aliases.clear()
 
-    async def fetch(self, path):
+    async def fetch(self, path, background=False):
         async with self.lock:
             cached = self._get(path)
             if cached is not None:
                 return cached
-            data = await self._request('GET', path)
+            data = await self._request('GET', path, background=background)
             parts = path.split('/')
             is_id = len(parts) == 3 and parts[1] == 'profiles' and '?' not in path
             is_name = len(parts) == 4 and parts[1] == 'profiles' and parts[2] in ('pc','xbox','playstation')
