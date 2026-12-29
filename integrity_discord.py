@@ -14,7 +14,7 @@ from match_reviews import MatchReviews, install_match_commands, review_embed
 from stats_api import LookupErrorMessage, normalize_username
 
 QUEUES=("ranked-solo","ranked")
-DAILY_ALLOWANCE=18  # conservative reservation: 3 calls/review, max 6 reviews/day
+DAILY_ALLOWANCE = int(os.getenv("INTEGRITY_MANUAL_DAILY_LIMIT", "30"))  # conservative reservation: 3 calls/review, max 6 reviews/day
 
 
 def enabled(name):
