@@ -1,4 +1,4 @@
-# Gremlin Integrity v0.8.4 — match roster links
+# Gremlin Integrity v0.8.6 — historical API coverage diagnostics
 
 This update introduces the anonymous, opt-in match anomaly workflow. It is **not a cheating
 classifier** and does not label individual people. No ban probability, public accusation,
@@ -165,3 +165,36 @@ regardless of any finding, including when historical analysis is unavailable.
 No names, opponent IDs, individual scores or extra API calls are added to Gremlin.
 The provider's page controls which profiles are visible. Existing sharing and
 privacy settings are unchanged. Previously sent Discord messages are not edited.
+
+## Partial-data account review (v0.8.5)
+
+The Discord review now reports each available indicator independently, with the
+number assessed as its denominator. It displays descriptive historical comparisons
+even with only one comparable account, but never names an individual opponent.
+Provisional seasonal rules are K/D >=1.8 and kills/game >=7.5 after 10 current
+queue games; a two-tier increase in recorded peak rank is evaluated separately
+when records exist for the same queue. Limited observed prior history (<60
+ranked games across both queues) plus high seasonal statistics is contextual.
+Absent prior records are reported as unknown, not proof of a new account. Level
+below 100 is context only. These are unvalidated research thresholds, not
+cheating probabilities. Partial historical K/D and kills/game comparisons need
+10 current and 20 observed prior games; prior Flex is only a marked fallback.
+The original 25/60 sample gates and same-queue alert requirement remain for
+scoring, learning and experimental DM alerts. Partial descriptions do not train
+the existing reference histograms or activate alerts. Match performance remains
+secondary. No new API calls, opponent storage, configuration or database changes.
+
+## Private history diagnostics (v0.8.6)
+
+Run /integrity review queue:Solo / Duo diagnostics:true on a consenting account
+whose latest completed match showed incomplete history. The diagnostic replaces
+the usual embed for that one review and is always ephemeral, even if public:true
+is selected. It uses the same existing review requests and quota reservation.
+No extra API requests, individual opponent values, filenames, or raw response dumps
+are produced. It does not add to the live reference or trigger alerts. Counts
+for each queue compare all observed prior games with games retained by the strict
+raw-total filter; rank history and ratio coverage are separately reported. Prior
+season observations are summed across profiles and are not unique people or seasons.
+A row exclusion counts the first failed eligibility condition. Paste the aggregate
+output to diagnose whether the source or parsing is limiting coverage. Normal
+reviews retain v0.8.5 partial-data presentation. No existing data is migrated.

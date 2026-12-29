@@ -8,7 +8,7 @@ import time
 
 import discord
 from discord import app_commands
-from integrity_engine import LiveReference, load_baseline, review_latest, format_report
+from integrity_engine import LiveReference, load_baseline, review_latest, format_report, format_history_diagnostic
 from match_monitor import match_count
 from match_reviews import MatchReviews, install_match_commands, review_embed
 from stats_api import LookupErrorMessage, normalize_username
@@ -89,7 +89,7 @@ class IntegrityService:
         return [r for r in rows if str(r["guild_id"])==str(guild) and str(r["owner_id"])==str(user)
                 and r["platform"]=="pc" and (seed is None or str(r["profile_id"])==seed)]
 
-    async def manual(self,interaction,queue):
+    async def manual(self,interaction,queue,diagnostics=False):
         if not self.manual_enabled:
             raise ValueError("Integrity research is disabled on this bot.")
         async with self.lock:
@@ -105,7 +105,7 @@ class IntegrityService:
             baseline=await asyncio.to_thread(load_baseline,self.baseline,season)
             if not await asyncio.to_thread(self.reserve):
                 raise ValueError("Integrity's daily review budget is used up.")
-            return await review_latest(self.api,seed,season,queue,baseline,self.config_store.get()["ranks"],live_reference=self.reference)
+            return await review_latest(self.api,seed,season,queue,baseline,self.config_store.get()["ranks"],live_reference=self.reference,diagnostics=diagnostics)
 
     def enrollments(self):
         with closing(self.db()) as c:
@@ -217,11 +217,20 @@ def install(bot,api,root,config_store,season_info,subscriptions):
 
     @group.command(name="review",description="Review unusual statistics in your last ranked match")
     @app_commands.choices(queue=[app_commands.Choice(name="Solo / Duo",value="ranked-solo"),app_commands.Choice(name="Flex",value="ranked")])
-    @app_commands.describe(public="Show this review in the channel (default: only you)")
-    async def review_command(interaction: discord.Interaction,queue: str="ranked-solo",public: bool=False):
+    @app_commands.describe(public="Show this review in the channel (default: only you)",diagnostics="Private aggregate API history coverage diagnostic")
+    async def review_command(interaction: discord.Interaction,queue: str="ranked-solo",public: bool=False,diagnostics: bool=False):
+        # Debug output is always private and does not learn or notify.
+        public=public and not diagnostics
         await interaction.response.defer(ephemeral=not public,thinking=True)
         try:
-            result=await svc.manual(interaction,queue)
+            result=await svc.manual(interaction,queue,diagnostics=diagnostics)
+            if diagnostics:
+                report=format_history_diagnostic(result)
+                # Embed description is copyable, and permits up to 4096 characters.
+                e=discord.Embed(title="Integrity · history diagnostics",description="```\n"+report+"\n```",color=0x5865F2)
+                e.set_footer(text="Private aggregate coverage check • Data from stats.cc")
+                await interaction.followup.send(embed=e,ephemeral=True,allowed_mentions=discord.AllowedMentions.none())
+                return
             await interaction.followup.send(embed=embed_review(result),ephemeral=not public,allowed_mentions=discord.AllowedMentions.none())
         except (ValueError,LookupErrorMessage) as e:
             await interaction.followup.send("Review unavailable. Try privately for details." if public else str(e),ephemeral=not public)

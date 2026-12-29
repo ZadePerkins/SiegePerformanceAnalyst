@@ -277,7 +277,7 @@ def review_embed(payload):
     if r and r.get("status")=="reviewed":
         # Aggregate only. Never name or identify opponents or imply guilt.
         for label,value in report_fields(r):
-            e.add_field(name=label,value=value,inline=label in ("History coverage","Opponent season K/D"))
+            e.add_field(name=label,value=value,inline=label in ("History coverage","Accounts reviewed","Opponent season K/D","Account experience (context)"))
     else:
         e.add_field(name="Integrity analysis",value=payload.get("note") or "Insufficient data.",inline=False)
     if b.get("match_url"):
