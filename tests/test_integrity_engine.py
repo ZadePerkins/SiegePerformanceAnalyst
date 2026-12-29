@@ -1,0 +1,165 @@
+import asyncio
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from contextlib import closing
+from uuid import UUID
+
+from integrity_backfill import connect, initialise, discover, commit_match, digest, STEPS
+from integrity_engine import export_baseline, load_baseline, percentile, account_signal, review_latest, public_report, LiveReference
+
+
+def uid(i): return str(UUID(int=i))
+
+
+class FakeAPI:
+    def __init__(self,queue="ranked",returned="ranked",date="2026-12-30T00:00:00Z"):
+        self.calls=[]
+        self.seed,self.mid=uid(1),uid(100)
+        self.queue=queue
+        self.history={"id":self.mid,"playlist":queue,"ended_at":date,
+            "player_summary":{"profile_id":self.seed,"outcome":"loss"},
+            ("ranked_solo_session" if queue=="ranked-solo" else "ranked_session"):{"rank_points_delta":-25}}
+        self.ids=[uid(i) for i in range(2,7)]
+        self.detail={"id":self.mid,"playlist":returned,"mode":"ranked-bomb" if returned=="ranked" else "ranked-solo-bomb",
+            "player_summaries":[{"team":0,"profile_id":self.seed}]+[
+            {"team":1,"profile_id":i,"kills":10,"deaths":4,"rounds":6,"opening_kills":3,"headshots":8,"round_survivals":4} for i in self.ids],
+            "profiles":[{"id":i,"platform":"pc"} for i in self.ids]}
+        mode="ranked-solo-bomb" if queue=="ranked-solo" else "ranked-bomb"
+        self.data={i:{"id":i,"platform":"pc","username":"SHOULD_NOT_APPEAR",
+            "season_mode_records":{"s":{mode:{"matches":30,"kills":240,"deaths":120}},
+                                   "old":{mode:{"matches":100,"kills":400,"deaths":400}}}} for i in self.ids}
+    async def fetch(self,path,background):
+        self.calls.append(path)
+        return self.detail if path.startswith("/matches/") else [self.history]
+    async def profiles(self,ids,background):
+        self.calls.append("batch")
+        return {i:self.data[i] for i in ids},[]
+
+
+def baseline(cohort="ranked",n=100):
+    return {"version":1,"season":"s","exported_at":"2026-12-29T00:00:00Z","steps":STEPS,
+            "groups":{cohort:{"observations":n,"metrics":{"kills_per_round":[[5,n]],"opening_kills_per_round":[[0,n]],"survival_pct":[[3,n]]}}}}
+
+
+class IntegrityEngineTests(unittest.TestCase):
+    def test_match_level_review_no_identifiers(self):
+        api=FakeAPI()
+        result=asyncio.run(review_latest(api,api.seed,"s","ranked",baseline(),{}))
+        self.assertEqual(len(api.calls),3)
+        self.assertEqual(result["combined_anomaly_index"],70)
+        self.assertEqual(result["account_anomaly_index"],60)
+        self.assertTrue(result["notify"])
+        self.assertEqual(result["hypothetical_full_loss_reversal_rp"],25)
+        rendered=json.dumps(public_report(result))
+        self.assertNotIn("SHOULD_NOT_APPEAR",rendered)
+        for pid in api.ids:
+            self.assertNotIn(pid,rendered)
+
+    def test_overlap_suppresses_alert(self):
+        api=FakeAPI(date="2026-12-28T00:00:00Z")
+        result=asyncio.run(review_latest(api,api.seed,"s","ranked",baseline(),{}))
+        self.assertFalse(result["notify"])
+        self.assertTrue(result["descriptive_only"])
+
+    def test_unresolved_uses_only_unresolved_reference(self):
+        api=FakeAPI(queue="ranked-solo")
+        result=asyncio.run(review_latest(api,api.seed,"s","ranked-solo",baseline("unresolved_ranked"),{}))
+        self.assertEqual(result["cohort"],"unresolved_ranked")
+        self.assertTrue(result["descriptive_only"])
+        api=FakeAPI(queue="ranked-solo")
+        result=asyncio.run(review_latest(api,api.seed,"s","ranked-solo",baseline("ranked"),{}))
+        self.assertIsNone(result["combined_anomaly_index"])
+        self.assertEqual(result["account_anomaly_index"],60)
+        self.assertTrue(result["notify"])
+
+    def test_account_switches_to_empirical_reference_when_available(self):
+        api=FakeAPI()
+        p=api.data[api.ids[0]]
+        a=account_signal(p,"s","ranked",{},{"kd_delta":[[0,100]],"kpm_delta":[[0,100]]})
+        self.assertEqual(a["method"],"empirical")
+        self.assertEqual(a["index"],100)
+        self.assertTrue(a["elevated"])
+        a=account_signal(p,"s","ranked",{},{"kd_delta":[[20,100]],"kpm_delta":[[20,100]]})
+        self.assertEqual(a["index"],0)
+        self.assertFalse(a["elevated"])
+
+    def test_account_changes_can_flag_an_ordinary_match(self):
+        api=FakeAPI()
+        for row in api.detail["player_summaries"][1:]:
+            row.update(kills=1,deaths=5,rounds=6,opening_kills=0,round_survivals=0,headshots=0)
+        result=asyncio.run(review_latest(api,api.seed,"s","ranked",baseline(),{}))
+        self.assertEqual(result["elevated_match_signal_count"],0)
+        self.assertTrue(result["notify"])
+        self.assertEqual(result["historical_change_count"],5)
+        # The converse: match outliers alone should not trigger an account alert.
+        api=FakeAPI()
+        for p in api.data.values():
+            p["season_mode_records"]["s"]["ranked-bomb"]={"matches":30,"kills":120,"deaths":120}
+        result=asyncio.run(review_latest(api,api.seed,"s","ranked",baseline(),{}))
+        self.assertFalse(result["notify"])
+        self.assertEqual(result["historical_change_count"],0)
+
+    def test_duplicate_uses_one_request(self):
+        api=FakeAPI()
+        r=asyncio.run(review_latest(api,api.seed,"s","ranked",baseline(),{},digest(api.mid)))
+        self.assertEqual(r,{"status":"duplicate"})
+        self.assertEqual(len(api.calls),1)
+
+    def test_small_sample_and_missing_history(self):
+        self.assertIsNone(percentile({"kills_per_round":[[1,99]]},"kills_per_round",2))
+        self.assertIsNone(account_signal({"platform":"pc"},"s","ranked",{})["index"])
+        api=FakeAPI()
+        result=asyncio.run(review_latest(api,api.seed,"s","ranked",baseline(n=46),{}))
+        self.assertIsNone(result["combined_anomaly_index"])
+        self.assertEqual(result["account_anomaly_index"],60)
+        self.assertTrue(result["notify"])
+
+    def test_hidden_and_batch_partial(self):
+        api=FakeAPI()
+        api.detail["profiles"][0]["hidden"]=True
+        original=api.profiles
+        async def incomplete(ids,background):
+            found,_=await original(ids,background)
+            return found,["unavailable"]
+        api.profiles=incomplete
+        result=asyncio.run(review_latest(api,api.seed,"s","ranked",baseline(),{}))
+        self.assertEqual(result["visible_opponents"],4)
+        self.assertFalse(result["notify"])
+
+    def test_live_learning_dedup_and_no_self_comparison(self):
+        with tempfile.TemporaryDirectory() as folder:
+            live=LiveReference(Path(folder)/"live.sqlite")
+            api=FakeAPI()
+            r=asyncio.run(review_latest(api,api.seed,"s","ranked",baseline(),{},live_reference=live))
+            self.assertEqual(r["reference_observations"],100)
+            next_api=FakeAPI()
+            r=asyncio.run(review_latest(next_api,next_api.seed,"s","ranked",baseline(),{},live_reference=live))
+            self.assertEqual(r["reference_observations"],105)
+            self.assertFalse(r["notify"])
+            self.assertTrue(r["descriptive_only"])
+            merged,_=live.read(baseline(),digest(api.mid))
+            self.assertEqual(merged["groups"]["ranked"]["observations"],105)
+            self.assertIn("kd_delta",merged["groups"]["ranked"]["account_metrics"])
+            self.assertNotIn(api.ids[0],json.dumps(merged))
+
+    def test_export_only_aggregates(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db=Path(folder)/"db.sqlite"; dst=Path(folder)/"baseline.json"
+            seed,mid=uid(1),uid(100)
+            with closing(connect(db)) as c:
+                initialise(c,seed,"s")
+                discover(c,seed,"ranked",None,[{"id":mid,"playlist":"ranked","player_summary":{"outcome":"win"}}])
+                discover(c,seed,"ranked-solo",None,[])
+                commit_match(c,digest(mid),"ranked",[{"kills_per_round":.6}]*5)
+            export_baseline(db,dst)
+            self.assertEqual(load_baseline(dst,"s")["groups"]["ranked"]["observations"],5)
+            text=dst.read_text()
+            self.assertNotIn(seed,text); self.assertNotIn(mid,text); self.assertNotIn(digest(mid),text)
+            with self.assertRaises(ValueError):
+                load_baseline(dst,"other")
+
+
+if __name__=="__main__":
+    unittest.main()

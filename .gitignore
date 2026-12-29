@@ -12,3 +12,6 @@ __pycache__/
 *.sqlite*
 *.db.backup-*
 SiegeGremlin-source.zip
+# Private aggregate benchmark and its atomic temporary export
+integrity_baseline.json
+integrity_baseline.tmp

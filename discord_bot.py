@@ -457,6 +457,8 @@ async def rank_alert_poll():
     try:
         await send_pending_rank_alerts()
         rows = await asyncio.to_thread(alerts.subscriptions, DB)
+        await integrity.prune(rows)
+        await integrity.match_reviews.prune(rows)
         if not rows:
             return
         groups = {}
@@ -491,6 +493,9 @@ async def rank_alert_poll():
                         return
                     except Exception as e:
                         print(f'Match monitoring failed: {type(e).__name__}', flush=True)
+        # Reuses the existing hourly profile batch; privately opt-in only.
+        await integrity.poll(profiles, groups)
+        await integrity.match_reviews.poll(profiles, groups)
     except Exception as e:
         print(f'Rank alert poll failed: {type(e).__name__}', flush=True)
 
@@ -532,6 +537,11 @@ async def before_config_refresh():
 
 
 bot.tree.add_command(rankalerts)
+
+# Isolated optional research integration; disabled unless explicitly configured.
+from integrity_discord import install as install_integrity
+integrity = install_integrity(bot, api, ROOT, config_store, season_info,
+                              partial(alerts.subscriptions, DB))
 
 if __name__=='__main__':
     if not TOKEN or not KEY: raise SystemExit('Missing DISCORD_BOT_TOKEN or STATS_API_KEY in .env')

@@ -1,0 +1,445 @@
+"""Gremlin Integrity: anonymous match anomaly research, not a cheating detector."""
+import argparse
+import asyncio
+from collections import Counter
+from copy import deepcopy
+from contextlib import closing
+from datetime import datetime, timezone
+import json
+import math
+from pathlib import Path
+import sqlite3
+from statistics import median
+from urllib.parse import quote
+
+from integrity_backfill import STEPS, QUEUES, MODE, match_features, digest
+from integrity_research import identifier, mapping, number
+from stats_api import match_history_path, LookupErrorMessage
+
+ROOT = Path(__file__).resolve().parent
+BASELINE = ROOT/"integrity_baseline.json"
+BACKFILL = ROOT/"integrity_backfill.sqlite"
+MIN_REFERENCE = 100
+MIN_CURRENT = 25
+MIN_PRIOR = 60
+ACCOUNT_WEIGHT = .70
+MATCH_WEIGHT = .30
+ACCOUNT_STEPS={"kd_delta":.1,"kpm_delta":.5,"peak_tier_delta":1,"prior_matches":25}
+
+
+def utc(value):
+    d=datetime.fromisoformat(value.replace("Z","+00:00"))
+    if d.tzinfo is None:
+        raise ValueError("Timestamp lacks time zone.")
+    return d.astimezone(timezone.utc)
+
+
+def export_baseline(db=BACKFILL, destination=BASELINE):
+    """Export anonymous histograms only; no match digests or seed/opponent IDs."""
+    if not Path(db).is_file():
+        raise ValueError("Complete the backfill before exporting a baseline.")
+    uri=Path(db).resolve().as_uri()+"?mode=ro"
+    with closing(sqlite3.connect(uri,uri=True)) as c:
+        meta=dict(c.execute("SELECT key,value FROM meta"))
+        if not meta.get("season"):
+            raise ValueError("Backfill lacks season metadata.")
+        scans=c.execute("SELECT COUNT(*),COALESCE(SUM(done),0) FROM scans").fetchone()
+        if scans!=(2,2) or c.execute("SELECT 1 FROM matches WHERE state='pending' LIMIT 1").fetchone():
+            raise ValueError("Finish the backfill before exporting.")
+        groups={}
+        for cohort,matches,observations in c.execute("SELECT * FROM groups"):
+            metrics={}
+            for metric in STEPS:
+                metrics[metric]=[[b,n] for b,n in c.execute(
+                    "SELECT bucket,count FROM hist WHERE cohort=? AND metric=? ORDER BY bucket",(cohort,metric))]
+            groups[cohort]={"matches":matches,"observations":observations,"metrics":metrics}
+    value={"version":1,"season":meta["season"],"exported_at":datetime.now(timezone.utc).isoformat(),
+           "steps":STEPS,"groups":groups}
+    path=Path(destination)
+    tmp=path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(value,indent=2),encoding="utf-8")
+    tmp.replace(path)
+    return value
+
+
+def load_baseline(path,season):
+    if not Path(path).is_file():
+        raise ValueError("No private baseline installed. Run the export command on the backfill PC.")
+    try:
+        result=json.loads(Path(path).read_text(encoding="utf-8"))
+        if result.get("version")!=1 or result.get("season")!=season or result.get("steps")!=STEPS:
+            raise ValueError("Baseline version, season or metric steps do not match.")
+        utc(result["exported_at"])
+        for cohort,g in result["groups"].items():
+            if cohort not in ("ranked","ranked-solo","unresolved_ranked"):
+                raise ValueError("Unexpected baseline cohort.")
+            for metric,bins in g["metrics"].items():
+                if metric not in STEPS or any(type(b) is not int or type(n) is not int or b<0 or n<=0 for b,n in bins):
+                    raise ValueError("Invalid baseline histogram.")
+                if len({b for b,n in bins})!=len(bins):
+                    raise ValueError("Repeated histogram bucket.")
+        return result
+    except (KeyError,TypeError,AttributeError,ValueError) as e:
+        raise ValueError(f"Invalid or unavailable baseline: {e}") from None
+
+
+def percentile(values,metric,value,minimum=MIN_REFERENCE):
+    """Conservative empirical percentile: only reference values in strictly lower bins."""
+    bins=values.get(metric,[])
+    n=sum(count for _,count in bins)
+    if n<minimum or value is None:
+        return None
+    bucket=math.floor(value/STEPS[metric]+1e-9)
+    return 100*sum(count for b,count in bins if b<bucket)/n
+
+
+def match_signal(summary,reference):
+    metrics=match_features(summary)
+    # K/D and multi-kills overlap strongly with kills/round; don't sum them as independent evidence.
+    families={}
+    for key in ("kills_per_round","opening_kills_per_round","survival_pct"):
+        p=percentile(reference,key,metrics.get(key))
+        if p is not None:
+            families[key]=p
+    if (number(summary.get("kills")) or 0)>=8:
+        p=percentile(reference,"headshot_pct",metrics.get("headshot_pct"))
+        if p is not None:
+            families["headshot_pct"]=p
+    if "kills_per_round" not in families:
+        return {"index":None,"unusual":[]}
+    index=max(families.values())
+    return {"index":round(index,1),"unusual":[k for k,v in families.items() if v>=95]}
+
+
+def account_signal(profile,season,queue,ranks,reference=None):
+    """Compare the same queue across seasons, no labels and no probability estimate."""
+    if not isinstance(profile,dict) or profile.get("hidden") or profile.get("platform")!="pc":
+        return {"index":None,"reasons":[]}
+    records=mapping(profile.get("season_mode_records"))
+    mode=MODE[queue]
+    current=mapping(mapping(records.get(season)).get(mode))
+    matches=number(current.get("matches"))
+    kills=number(current.get("kills"))
+    deaths=number(current.get("deaths"))
+    def totals(record):
+        m,k,d=(number(record.get(key)) for key in ("matches","kills","deaths"))
+        return (m,k,d) if m is not None and m>0 and k is not None and d is not None and d>0 else None
+    earlier=[]
+    for slug,items in records.items():
+        if slug==season:
+            continue
+        t=totals(mapping(mapping(items).get(mode)))
+        if t:
+            earlier.append(t)
+    prior_matches=sum(m for m,_,_ in earlier)
+    ready=(matches is not None and matches>=MIN_CURRENT and kills is not None and deaths is not None and deaths>0 and prior_matches>=MIN_PRIOR)
+    if not ready:
+        return {"index":None,"reasons":[]}
+    prior_kills=sum(k for _,k,_ in earlier)
+    prior_deaths=sum(d for _,_,d in earlier)
+    kd=kills/deaths
+    historical_kd=prior_kills/prior_deaths
+    kpm=kills/matches
+    historical_kpm=prior_kills/prior_matches
+    reasons=[]
+    # Explicit provisional heuristics. K/D and kills/match overlap: max, not sum.
+    kd_change=(kd-historical_kd>=.4 and kd>=1.4*historical_kd and historical_kd>0)
+    kpm_change=(kpm-historical_kpm>=1.5 and kpm>=1.3*historical_kpm and historical_kpm>0)
+    strength=60 if kd_change or kpm_change else 0
+    if kd_change: reasons.append("historical_kd_jump")
+    if kpm_change: reasons.append("historical_kpm_jump")
+    key="ranked_solo_season_records" if queue=="ranked-solo" else "ranked_season_records"
+    history=mapping(profile.get(key))
+    tiers={name:i for i,name in enumerate(("copper","bronze","silver","gold","platinum","emerald","diamond","champion"))}
+    def tier(rec):
+        return tiers.get(mapping(ranks.get(mapping(rec).get("max_rank"))).get("tier"))
+    old=[tier(v) for slug,v in history.items() if slug!=season]
+    old=[v for v in old if v is not None]
+    now=tier(history.get(season))
+    if now is not None and old and now-max(old)>=2:
+        reasons.append("peak_rank_jump")
+        strength+=40
+    metrics={"kd_delta":kd-historical_kd,"kpm_delta":kpm-historical_kpm,"prior_matches":prior_matches}
+    if now is not None and old:
+        metrics["peak_tier_delta"]=now-max(old)
+    account_reference=reference or {}
+    scores=[]
+    for metric in ("kd_delta","kpm_delta"):
+        bins=account_reference.get(metric,[])
+        n=sum(count for _,count in bins)
+        if n>=MIN_REFERENCE:
+            bucket=math.floor(metrics[metric]/ACCOUNT_STEPS[metric]+1e-9)
+            scores.append(100*sum(count for b,count in bins if b<bucket)/n if metrics[metric]>0 else 0)
+    if len(scores)==2:
+        strength=round(max(scores),1)
+        elevated=strength>=95
+        if elevated:
+            reasons.append("rare_historical_change")
+        method="empirical"
+    else:
+        elevated=strength>=60
+        method="provisional"
+    return {"index":strength,"reasons":reasons,"metrics":metrics,"elevated":elevated,"method":method}
+
+
+def roster(detail,seed,mid,queue):
+    if not isinstance(detail,dict) or identifier(detail.get("id"))!=mid:
+        raise ValueError("Match detail ID mismatch.")
+    returned=detail.get("playlist")
+    if returned not in QUEUES or detail.get("mode") not in MODE.values():
+        raise ValueError("Unexpected non-ranked match detail.")
+    cohort=queue if returned==queue and detail.get("mode")==MODE[queue] else "unresolved_ranked"
+    players=detail.get("player_summaries")
+    profiles=detail.get("profiles")
+    if not isinstance(players,list) or not isinstance(profiles,list):
+        raise ValueError("Unexpected match roster.")
+    valid={identifier(p.get("id")) for p in profiles if isinstance(p,dict) and not p.get("hidden") and p.get("platform")=="pc"}
+    valid.discard(None)
+    own=[p for p in players if isinstance(p,dict) and identifier(p.get("profile_id"))==seed and not p.get("hidden")]
+    if len(own)!=1 or type(own[0].get("team")) is not int or own[0]["team"] not in (0,1):
+        raise ValueError("Cannot verify own team.")
+    enemy=1-own[0]["team"]
+    found={}
+    for p in players:
+        if not isinstance(p,dict) or type(p.get("team")) is not int or p["team"]!=enemy or p.get("hidden") or p.get("privacy_username"):
+            continue
+        pid=identifier(p.get("profile_id"))
+        if pid in valid and pid!=seed:
+            if pid in found:
+                raise ValueError("Ambiguous opponent roster.")
+            found[pid]=p
+    if len(found)>5:
+        raise ValueError("Ambiguous opponent count.")
+    return cohort,found
+
+
+def hypothetical_rp(history,queue):
+    # Own loss only, exact recorded RP delta only. Not a prediction or entitlement.
+    if mapping(history.get("player_summary")).get("outcome")!="loss":
+        return None
+    key="ranked_solo_session" if queue=="ranked-solo" else "ranked_session"
+    delta=mapping(history.get(key)).get("rank_points_delta")
+    return -delta if type(delta) is int and delta<0 else None
+
+
+class LiveReference:
+    """Anonymous rolling reference, scored before learning, deduped across consenting seeds."""
+    def __init__(self,path):
+        self.path=path
+
+    def connect(self,baseline):
+        c=sqlite3.connect(self.path,timeout=10)
+        try:
+            c.executescript("""
+                CREATE TABLE IF NOT EXISTS reference_version (id INTEGER PRIMARY KEY CHECK(id=1), namespace TEXT);
+                CREATE TABLE IF NOT EXISTS learned_matches (digest TEXT PRIMARY KEY);
+                CREATE TABLE IF NOT EXISTS learned_groups (cohort TEXT PRIMARY KEY, matches INTEGER NOT NULL, observations INTEGER NOT NULL);
+                CREATE TABLE IF NOT EXISTS learned_hist (cohort TEXT,kind TEXT,metric TEXT,bucket INTEGER,count INTEGER NOT NULL,
+                    PRIMARY KEY(cohort,kind,metric,bucket));
+            """)
+            namespace=baseline["season"]+"|"+baseline["exported_at"]
+            with c:
+                row=c.execute("SELECT namespace FROM reference_version WHERE id=1").fetchone()
+                if row is None or row[0]!=namespace:
+                    c.execute("DELETE FROM learned_matches")
+                    c.execute("DELETE FROM learned_groups")
+                    c.execute("DELETE FROM learned_hist")
+                    c.execute("INSERT OR REPLACE INTO reference_version VALUES (1,?)",(namespace,))
+            return c
+        except Exception:
+            c.close()
+            raise
+
+    def read(self,baseline,token):
+        result=deepcopy(baseline)
+        with closing(self.connect(baseline)) as c:
+            seen=bool(c.execute("SELECT 1 FROM learned_matches WHERE digest=?",(token,)).fetchone())
+            for cohort,match_count,observations in c.execute("SELECT * FROM learned_groups"):
+                g=result["groups"].setdefault(cohort,{"matches":0,"observations":0,"metrics":{}})
+                g["matches"]=g.get("matches",0)+match_count
+                g["observations"]+=observations
+                for kind,metric,bucket,count in c.execute(
+                        "SELECT kind,metric,bucket,count FROM learned_hist WHERE cohort=?",(cohort,)):
+                    key="metrics" if kind=="match" else "account_metrics"
+                    h=g.setdefault(key,{}).setdefault(metric,[])
+                    for pair in h:
+                        if pair[0]==bucket:
+                            pair[1]+=count
+                            break
+                    else:
+                        h.append([bucket,count])
+        return result,seen
+
+    def add(self,baseline,token,cohort,match_rows,account_rows):
+        if not match_rows:
+            return
+        bins=Counter()
+        for kind,rows,steps in (("match",match_rows,STEPS),("account",account_rows,ACCOUNT_STEPS)):
+            for row in rows:
+                for k,v in row.items():
+                    if k in steps and type(v) in (int,float) and math.isfinite(v):
+                        bins[kind,k,math.floor(v/steps[k]+1e-9)]+=1
+        with closing(self.connect(baseline)) as c,c:
+            c.execute("BEGIN IMMEDIATE")
+            if not c.execute("INSERT OR IGNORE INTO learned_matches VALUES (?)",(token,)).rowcount:
+                return
+            c.execute("""INSERT INTO learned_groups VALUES (?,1,?) ON CONFLICT(cohort)
+                         DO UPDATE SET matches=matches+1,observations=observations+excluded.observations""",
+                      (cohort,len(match_rows)))
+            for (kind,k,b),n in bins.items():
+                c.execute("""INSERT INTO learned_hist VALUES (?,?,?,?,?) ON CONFLICT(cohort,kind,metric,bucket)
+                             DO UPDATE SET count=count+excluded.count""",(cohort,kind,k,b,n))
+
+
+async def review_latest(api,seed,season,queue,baseline,ranks,previous_digest=None,live_reference=None):
+    if queue not in QUEUES or not identifier(seed):
+        raise ValueError("Invalid seed or queue.")
+    history=await api.fetch(match_history_path(seed,season,queue,limit=1),background=True)
+    if not isinstance(history,list) or len(history)>1:
+        raise ValueError("Unexpected history response.")
+    if not history:
+        return {"status":"no_match"}
+    return await review_match(api,seed,season,queue,baseline,ranks,history[0],previous_digest,live_reference)
+
+
+async def review_match(api,seed,season,queue,baseline,ranks,h,previous_digest=None,live_reference=None):
+    """Review one specific completed history record, not just the newest match."""
+    if queue not in QUEUES or not identifier(seed):
+        raise ValueError("Invalid seed or queue.")
+    if not isinstance(h,dict) or h.get("playlist")!=queue or not identifier(h.get("id")):
+        raise ValueError("History mismatch.")
+    s=mapping(h.get("player_summary"))
+    if s.get("profile_id") and identifier(s.get("profile_id"))!=seed:
+        raise ValueError("History owner mismatch.")
+    if s.get("outcome") not in ("win","loss"):
+        return {"status":"no_match"}
+    mid=identifier(h["id"])
+    token=digest(mid)
+    if previous_digest==token:
+        return {"status":"duplicate"}
+    detail=await api.fetch("/matches/"+quote(mid,safe=""),background=True)
+    cohort,opponents=roster(detail,seed,mid,queue)
+    canonical=baseline
+    baseline,already_learned=live_reference.read(canonical,token) if live_reference else (baseline,False)
+    group=mapping(baseline["groups"].get(cohort))
+    reference=mapping(group.get("metrics"))
+    account_reference=mapping(group.get("account_metrics"))
+    # Export time is later than every initial reference match; exclude repeat live comparisons.
+    out_of_sample=utc(h["ended_at"])>utc(baseline["exported_at"]) and not already_learned
+    profiles,issues=await api.profiles(sorted(opponents),background=True)
+    match_scores=[]
+    account_scores=[]
+    combined=[]
+    account_elevated=0
+    empirical_accounts=0
+    reasons=Counter()
+    match_rows=[]
+    account_rows=[]
+    for pid,summary in opponents.items():
+        p=profiles.get(pid)
+        if not isinstance(p,dict) or identifier(p.get("id"))!=pid or p.get("hidden") or p.get("platform")!="pc":
+            continue
+        m=match_signal(summary,reference)
+        a=account_signal(p,season,queue,ranks,account_reference)
+        if a.get("elevated"): account_elevated+=1
+        if a.get("method")=="empirical": empirical_accounts+=1
+        row=match_features(summary)
+        if row: match_rows.append(row)
+        if a.get("metrics"): account_rows.append(a["metrics"])
+        if m["index"] is not None: match_scores.append(m["index"])
+        if a["index"] is not None: account_scores.append(a["index"])
+        if m["index"] is not None and a["index"] is not None:
+            combined.append(MATCH_WEIGHT*m["index"]+ACCOUNT_WEIGHT*a["index"])
+        reasons.update(m["unusual"]+a["reasons"])
+    # Never return opponent usernames, IDs, raw stats or individual scores.
+    # Require multiple visible observations before reporting match-level results.
+    enough=len(match_scores)>=3
+    # The unresolved cohort is compared only with the same conflict class, never Flex.
+    # Account history is contextual for the requested queue, not proof of the match's queue.
+    supported=out_of_sample and enough and len(combined)>=3 and not issues
+    account_supported=out_of_sample and len(account_scores)>=3 and not issues
+    highest=round(max(combined)/5)*5 if len(combined)>=3 else None
+    account_highest=round(max(account_scores)/5)*5 if len(account_scores)>=3 else None
+    report={"status":"reviewed","season":season,"cohort":cohort,"queue":queue,
+            "match_digest":token,"outcome":s["outcome"],"ended_at":h["ended_at"],
+            "reference_observations":mapping(baseline["groups"].get(cohort)).get("observations",0),
+            "visible_opponents":len(opponents),"profiles_available":len(profiles),
+            "match_evidence_n":len(match_scores),"account_evidence_n":len(account_scores),
+            "combined_evidence_n":len(combined),"descriptive_only":not supported or cohort=="unresolved_ranked",
+            "combined_anomaly_index":highest,
+            "account_anomaly_index":account_highest,
+            "account_descriptive_only":not account_supported or cohort=="unresolved_ranked",
+            "elevated_match_signal_count":sum(v>=95 for v in match_scores) if enough else None,
+            "historical_change_count":account_elevated if len(account_scores)>=3 else None,
+            "empirical_account_evidence_n":empirical_accounts,
+            "aggregate_signal_types":sorted(k for k,v in reasons.items() if v>=2),
+            "notify":bool(account_supported and account_elevated>0),
+            "hypothetical_full_loss_reversal_rp":hypothetical_rp(h,queue),
+            "coverage_notes":(["Match predates exported baseline or was already learned; held-out comparison unavailable."] if not out_of_sample else [])+
+                (["Queue labels conflict; comparison uses the unresolved cohort, not verified Solo/Duo. Account history is contextual."] if cohort=="unresolved_ranked" else [])+
+                (["Not enough comparable match/account observations for a combined index; available historical account evidence is reported separately."] if not enough or len(combined)<3 else [])+
+                (["Some profile data unavailable; alert withheld."] if issues else [])}
+    # Learn only after scoring, in aggregate; first view from any consenting seed wins.
+    if live_reference and out_of_sample and not issues:
+        live_reference.add(canonical,token,cohort,match_rows,account_rows)
+    return report
+
+
+def public_report(result):
+    """Discard seed match tracking metadata before showing or sending a review."""
+    return {k:v for k,v in result.items() if k not in ("match_digest","notify")}
+
+
+def format_report(result):
+    if result.get("status")!="reviewed":
+        return "No new eligible ranked match available."
+    lines=[f"Queue: {result['queue']} | Reference: {result['cohort']}",
+           f"Reference observations: {result['reference_observations']}",
+           f"Match/account evidence: {result['match_evidence_n']}/{result['account_evidence_n']} opponents",
+           f"Historical account index: {result['account_anomaly_index']}/100" if result["account_anomaly_index"] is not None else "Historical account index: unavailable (insufficient data)",
+           f"Combined index (70% account / 30% match): {result['combined_anomaly_index']}/100" if result["combined_anomaly_index"] is not None else "Combined index: unavailable (insufficient match reference)",
+           f"Unusual match signals: {result['elevated_match_signal_count'] if result['elevated_match_signal_count'] is not None else 'insufficient data'}",
+           f"Historical change signals: {result['historical_change_count'] if result['historical_change_count'] is not None else 'insufficient data'}"]
+    if result["descriptive_only"]:
+        lines.append("Descriptive/provisional comparison; not a validated anomaly index.")
+    if result["empirical_account_evidence_n"]<result["account_evidence_n"]:
+        lines.append("Some account comparisons use provisional change rules, not a calibrated population model.")
+    if result["aggregate_signal_types"]:
+        lines.append("Recurring signals: "+", ".join(s.replace("_"," ") for s in result["aggregate_signal_types"]))
+    if result["hypothetical_full_loss_reversal_rp"] is not None:
+        lines.append(f"Hypothetical full reversal of own recorded loss: +{result['hypothetical_full_loss_reversal_rp']} RP (not a prediction).")
+    lines+=result["coverage_notes"]
+    lines.append("Exploratory statistics only. Not a cheating probability or accusation. Data: Stats.cc.")
+    return "\n".join(lines)
+
+
+def demo():
+    reference={"kills_per_round":[[5,95],[14,5]],"opening_kills_per_round":[[0,100]],"survival_pct":[[5,100]]}
+    summary={"kills":10,"deaths":5,"rounds":6,"opening_kills":3,"round_survivals":4}
+    assert match_signal(summary,reference)["index"]>=95
+    p={"platform":"pc","season_mode_records":{"s":{"ranked-bomb":{"matches":30,"kills":240,"deaths":120}},
+       "old":{"ranked-bomb":{"matches":100,"kills":400,"deaths":400}}}}
+    assert account_signal(p,"s","ranked",{})["index"]==60
+    assert account_signal(p,"s","ranked-solo",{})["index"] is None
+    print("PASS: empirical match signals, historical queue isolation, sample gating. Zero API calls.")
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    group=parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--export-baseline",action="store_true")
+    group.add_argument("--demo",action="store_true")
+    a=parser.parse_args()
+    if a.demo:
+        demo()
+    else:
+        value=export_baseline()
+        print("Private aggregate baseline exported:",BASELINE.name)
+        print("Season:",value["season"])
+        for cohort,g in value["groups"].items():
+            print(cohort,g["matches"],g["observations"])
+        print("No seed, opponent or match IDs included. Do not commit this file.")
+
+
+if __name__=="__main__":
+    main()
