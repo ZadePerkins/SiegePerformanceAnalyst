@@ -1,4 +1,4 @@
-# Gremlin Integrity v0.8.2 — account-first completed-game reviews
+# Gremlin Integrity v0.8.4 — match roster links
 
 This update introduces the anonymous, opt-in match anomaly workflow. It is **not a cheating
 classifier** and does not label individual people. No ban probability, public accusation,
@@ -64,7 +64,7 @@ No new dependencies. A reconnect and slash command sync should register /integri
 - /integrity enable username confirm_own_account:true — use your own PC account that
   you subscribed to rank alerts in the same server. Rank alert ownership is not proof
   of Ubisoft ownership; the account holder must explicitly confirm and consent.
-- /integrity review queue — private ephemeral latest-match summary. No opponent names.
+- /integrity review queue public:false — private latest-match summary by default. Set public:true to post the review in the current channel. No opponent names.
 - /integrity disable — remove consent and seed checkpoints. If rank alert ownership
   changes, the hourly loop prunes the consent.
 - /integrity channel — server manager selects the channel.
@@ -97,7 +97,11 @@ No new dependencies. A reconnect and slash command sync should register /integri
   No assumption of independent metrics. At least 100 reference observations per
   metric and >=3 usable opponent comparisons are required for a combined result.
 - Account score compares current records (>=25 matches) against pooled prior records
-  (>=60 matches), using the same selected queue. Initially provisional change rules:
+  (>=60 matches), preferring the same selected queue. When prior Solo/Duo history
+  is insufficient, use prior-season Flex history as explicitly marked context, never
+  current-season Flex. Keep those deltas in separate reference bins; do not award
+  rank-jump points or trigger anomaly alerts solely from cross-queue comparisons.
+  Initially provisional change rules:
   K/D increase >=0.4 and >=40%, or kills/match increase >=1.5 and >=30%;
   those overlapping signals contribute at most 60 heuristic points, a >=2-tier
   increase above prior peak contributes 40. Once there are 100 eligible historical
@@ -105,9 +109,9 @@ No new dependencies. A reconnect and slash command sync should register /integri
   positive empirical delta percentile replaces the provisional heuristic.
 - Account 70% + match 30% is an exploratory index; report only the maximum combined
   value rounded to five points, never individual results. Show the aggregate historical
-  account index separately even when the match reference is too small. No probability calibration.
+  account index separately even when the match reference is too small. The combined index is not shown in the compact Discord report. No probability calibration.
 - An elevated indication requires a held-out match, at least three usable historical
-  account comparisons, no profile batch issues and an elevated historical account change.
+  same-queue account comparisons, no profile batch issues and an elevated same-queue historical account change.
   Exceptional performance in that match is not required and cannot alone trigger an alert. A completed-game channel report is posted regardless of that indication;
   insufficient evidence is explicitly marked. A match at or before baseline export or
   previously learned is descriptive only.
@@ -116,7 +120,7 @@ No new dependencies. A reconnect and slash command sync should register /integri
   requested history queue as context and the result is marked provisional.
 - Hypothetical RP reversal is only the exact recorded RP lost in the user's own
   defeat, if present. It is not expected rollback, not proof of illegitimate play,
-  and not an entitlement.
+  and not an entitlement. Compact reports show actual RP change, not hypothetical reversal.
 - Private manual reviews reserve 3 requests out of their existing 18-request daily
   feature allowance. Server reviews have a separate daily allowance of 60 requests
   by default (configurable 1–120): one per discovery page and two per detailed review
@@ -152,3 +156,12 @@ Follow Stats.cc developer terms and attribution: https://developers.stats.cc/ter
 
 Offline tests exercise mocked API and Discord service state. Real slash synchronization,
 DM permissions and live response variation need a deployment smoke test.
+
+## Match roster links (v0.8.4)
+
+Each manual or opted-in shared review includes a neutral View match profiles link
+to the public stats.cc match summary, using the existing match UUID. It is present
+regardless of any finding, including when historical analysis is unavailable.
+No names, opponent IDs, individual scores or extra API calls are added to Gremlin.
+The provider's page controls which profiles are visible. Existing sharing and
+privacy settings are unchanged. Previously sent Discord messages are not edited.

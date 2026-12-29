@@ -60,6 +60,21 @@ class MatchReviewTests(unittest.TestCase):
         p={"platform":"pc","season_mode_records":{"s":{"ranked-bomb":{"matches":3},"ranked-solo-bomb":{"matches":0}}}}
         return svc,channel,api,{seed:p},{seed:[{"profile_id":seed}]}
 
+    def test_review_embed_links_every_match_even_without_analysis(self):
+        class Embed:
+            def __init__(self,**kwargs): self.fields=[]
+            def add_field(self,**kwargs): self.fields.append(kwargs)
+            def set_footer(self,**kwargs): self.footer=kwargs
+        mid=uid(10)
+        basic=module.own_summary(history(mid,uid(1),module.now()),"Player")
+        result={"basic":basic,"review":None,"note":"Baseline unavailable"}
+        with patch.object(module.discord,"Embed",Embed,create=True):
+            embed=module.review_embed(result)
+        links=[f for f in embed.fields if f["name"]=="Match details"]
+        self.assertEqual(len(links),1)
+        self.assertIn(f"https://stats.cc/siege/matches/{mid}",links[0]["value"])
+        self.assertIn("Data from stats.cc",embed.footer["text"])
+
     def test_multiple_games_one_hour_and_restart_dedup(self):
         with tempfile.TemporaryDirectory() as d:
             svc,channel,api,profiles,groups=self.service(d)
@@ -90,6 +105,7 @@ class MatchReviewTests(unittest.TestCase):
                 asyncio.run(svc.poll(profiles,groups))
                 self.assertEqual(svc.store.status("1")[0],{"sent":3})
                 self.assertEqual(len(channel.sent),3)
+                self.assertTrue(all(msg["embed"]["basic"]["match_url"].startswith("https://stats.cc/siege/matches/") for msg in channel.sent))
                 self.assertEqual(len(api.calls),calls)
 
     def test_same_match_two_friends_and_cutoff(self):

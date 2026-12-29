@@ -7,7 +7,7 @@ from contextlib import closing
 from uuid import UUID
 
 from integrity_backfill import connect, initialise, discover, commit_match, digest, STEPS
-from integrity_engine import export_baseline, load_baseline, percentile, account_signal, review_latest, public_report, LiveReference
+from integrity_engine import export_baseline, load_baseline, percentile, account_signal, review_latest, public_report, LiveReference, report_fields, match_page_url
 
 
 def uid(i): return str(UUID(int=i))
@@ -52,10 +52,17 @@ class IntegrityEngineTests(unittest.TestCase):
         self.assertEqual(result["account_anomaly_index"],60)
         self.assertTrue(result["notify"])
         self.assertEqual(result["hypothetical_full_loss_reversal_rp"],25)
+        self.assertEqual(result["own_match"]["match_url"],f"https://stats.cc/siege/matches/{api.mid}")
         rendered=json.dumps(public_report(result))
         self.assertNotIn("SHOULD_NOT_APPEAR",rendered)
         for pid in api.ids:
             self.assertNotIn(pid,rendered)
+
+    def test_match_page_url_validates_id(self):
+        self.assertEqual(match_page_url(uid(42)),f"https://stats.cc/siege/matches/{uid(42)}")
+        self.assertIsNone(match_page_url(None))
+        self.assertIsNone(match_page_url("https://example.com"))
+        self.assertIsNone(match_page_url(uid(42)+"/scoreboard"))
 
     def test_overlap_suppresses_alert(self):
         api=FakeAPI(date="2026-12-28T00:00:00Z")
@@ -100,6 +107,57 @@ class IntegrityEngineTests(unittest.TestCase):
         result=asyncio.run(review_latest(api,api.seed,"s","ranked",baseline(),{}))
         self.assertFalse(result["notify"])
         self.assertEqual(result["historical_change_count"],0)
+
+    def test_previous_flex_context_only_and_separate_learning(self):
+        api=FakeAPI(queue="ranked-solo")
+        for p in api.data.values():
+            p["season_mode_records"]["old"]["ranked-bomb"]=p["season_mode_records"]["old"].pop("ranked-solo-bomb")
+            # Same-season Flex is not previous history.
+            p["season_mode_records"]["s"]["ranked-bomb"]={"matches":999,"kills":999,"deaths":999}
+        p=api.data[api.ids[0]]
+        a=account_signal(p,"s","ranked-solo",{},{"kd_delta":[[20,100]],"kpm_delta":[[20,100]]})
+        self.assertTrue(a["cross_queue"])
+        self.assertEqual(a["method"],"provisional")
+        self.assertEqual(a["metrics"]["flex_history_prior_matches"],100)
+        self.assertNotIn("kd_delta",a["metrics"])
+        a=account_signal(p,"s","ranked-solo",{},{"flex_history_kd_delta":[[20,100]],"flex_history_kpm_delta":[[20,100]]})
+        self.assertEqual(a["method"],"empirical")
+        self.assertFalse(a["elevated"])
+        with tempfile.TemporaryDirectory() as folder:
+            live=LiveReference(Path(folder)/"live.sqlite")
+            b=baseline("unresolved_ranked")
+            r=asyncio.run(review_latest(api,api.seed,"s","ranked-solo",b,{},live_reference=live))
+            self.assertEqual(r["account_evidence_n"],5)
+            self.assertEqual(r["cross_queue_accounts"],5)
+            self.assertFalse(r["notify"])
+            self.assertTrue(r["account_descriptive_only"])
+            fields=dict(report_fields(r))
+            self.assertIn("older Flex history",fields["Data limitations"])
+            self.assertNotIn("unresolved_ranked",str(fields))
+            merged,_=live.read(b,digest(api.mid))
+            reference=merged["groups"]["unresolved_ranked"]["account_metrics"]
+            self.assertIn("flex_history_kd_delta",reference)
+            self.assertNotIn("kd_delta",reference)
+
+    def test_missing_history_is_not_clean(self):
+        api=FakeAPI(queue="ranked-solo")
+        for p in api.data.values():
+            p["season_mode_records"].pop("old")
+        r=asyncio.run(review_latest(api,api.seed,"s","ranked-solo",baseline("unresolved_ranked"),{}))
+        fields=dict(report_fields(r))
+        self.assertEqual(r["history_coverage"],{"few_prior_matches":5})
+        self.assertIn("Not enough historical data",fields["Account history"])
+        self.assertIn("0/5",fields["History coverage"])
+        self.assertIn("too few previous games",fields["Data limitations"])
+        self.assertEqual(fields["Opponent season K/D"],"2.00 median")
+
+    def test_same_queue_preferred_and_current_sample_required(self):
+        api=FakeAPI(queue="ranked-solo")
+        p=api.data[api.ids[0]]
+        p["season_mode_records"]["old"]["ranked-bomb"]={"matches":999,"kills":100,"deaths":100}
+        self.assertFalse(account_signal(p,"s","ranked-solo",{})["cross_queue"])
+        p["season_mode_records"]["s"]["ranked-solo-bomb"]["matches"]=10
+        self.assertEqual(account_signal(p,"s","ranked-solo",{})["coverage"],"few_current_matches")
 
     def test_duplicate_uses_one_request(self):
         api=FakeAPI()

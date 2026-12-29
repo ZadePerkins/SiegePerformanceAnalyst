@@ -8,7 +8,7 @@ import sqlite3
 
 import discord
 from discord import app_commands
-from integrity_engine import LiveReference, load_baseline, review_match, format_report, hypothetical_rp
+from integrity_engine import LiveReference, load_baseline, review_match, report_fields, own_summary, match_page_url
 from integrity_research import identifier, mapping
 from match_monitor import Monitor, match_count, utc
 from stats_api import LookupErrorMessage
@@ -38,19 +38,6 @@ def own_history(h):
         if isinstance(h.get(key),dict):
             result[key]={k:h[key][k] for k in ("rank_points_delta","rank_points") if k in h[key]}
     return result
-
-
-def own_summary(h,username):
-    s=h["player_summary"]
-    def n(key): return str(s[key]) if type(s.get(key)) is int else "—"
-    queue="Solo / Duo" if h["playlist"]=="ranked-solo" else "Flex"
-    outcome="Victory" if s["outcome"]=="win" else "Defeat"
-    rp=mapping(h.get("ranked_solo_session" if h["playlist"]=="ranked-solo" else "ranked_session")).get("rank_points_delta")
-    return {"username":username,"outcome":outcome,"queue":queue,"map":str(h.get("map") or "Unknown"),
-            "kda":f"{n('kills')} / {n('deaths')} / {n('assists')}",
-            "score":f"{n('round_wins')}–{n('round_losses')}" if type(s.get("round_wins")) is int and type(s.get("round_losses")) is int else None,
-            "rp":f"{rp:+d} RP" if type(rp) is int else "Unavailable",
-            "ended_at":h["ended_at"]}
 
 
 class ReviewStore:
@@ -242,6 +229,8 @@ class MatchReviews:
                 await asyncio.to_thread(self.store.ready,row,payload)
             else:
                 payload=json.loads(row["payload"])
+            # Old ready payloads (pre-v0.8.4) can use their existing own match ID.
+            payload["basic"]["match_url"]=match_page_url(row["match_id"])
             try:
                 channel=self.bot.get_channel(int(channel_id)) or await self.bot.fetch_channel(int(channel_id))
                 if str(channel.guild.id)!=row["guild"]:
@@ -280,17 +269,20 @@ class MatchReviews:
 def review_embed(payload):
     b=payload["basic"]
     score=f" · {b['score']}" if b.get("score") else ""
-    e=discord.Embed(title=f"{b['outcome']} · {b['map']}{score}",description=f"{b['username']} · {b['queue']} ranked",
+    e=discord.Embed(title=f"{b['outcome']} · {b['map']}{score}",description=" · ".join(filter(None,[b.get("username"),b["queue"]+" ranked"])),
                     color=0x28B879 if b["outcome"]=="Victory" else 0xE05C5C)
     e.add_field(name="K / D / A",value=b["kda"])
     e.add_field(name="Ranked points",value=b["rp"])
     r=payload.get("review")
     if r and r.get("status")=="reviewed":
         # Aggregate only. Never name or identify opponents or imply guilt.
-        e.add_field(name="Integrity analysis",value=format_report(r)[:1024],inline=False)
+        for label,value in report_fields(r):
+            e.add_field(name=label,value=value,inline=label in ("History coverage","Opponent season K/D"))
     else:
         e.add_field(name="Integrity analysis",value=payload.get("note") or "Insufficient data.",inline=False)
-    e.set_footer(text=f"{b['ended_at']} • Data: Stats.cc • Statistical review, not a cheating accusation")
+    if b.get("match_url"):
+        e.add_field(name="Match details",value=f"[View match profiles ↗]({b['match_url']})",inline=False)
+    e.set_footer(text="Gremlin Integrity • Experimental statistics, not proof of cheating • Data from stats.cc")
     return e
 
 
